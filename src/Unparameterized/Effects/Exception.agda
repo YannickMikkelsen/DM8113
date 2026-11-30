@@ -4,13 +4,15 @@ open import Data.Unit using (⊤; tt)
 open import Level using (suc; zero; Lift; lift)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans; sym)
 open import Data.Product using (_×_; _,_)
+
 open import Unparameterized.Core.Free
 open import Unparameterized.Core.Lawful
 open Functor ⦃...⦄
 
 -- Gen er nu parametriseret over en vilkårlig funktor Σ (ikke Opr P Ar)
-module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ (L : Lawful Σ)
-           (D : Set₁) (αD : Σ D → D) where
+module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ 
+          (L : Lawful Σ)
+          (D : Set₁) (αD : Σ D → D) where
 
   open Lawful L
 

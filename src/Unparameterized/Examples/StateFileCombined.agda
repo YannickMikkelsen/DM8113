@@ -6,12 +6,17 @@ open import Data.String        using (String)
 open import Data.Product       using (_×_; _,_)
 open import Data.Nat           using (ℕ)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+open import Level using (suc; zero; Lift; lower; lift)
+open import Data.Sum using (inj₁; inj₂)
+
 
 open import Unparameterized.Core.Free
 open import Unparameterized.Core.Lawful
 open import Unparameterized.Effects.State
 open import Unparameterized.Effects.File
 open import Unparameterized.Effects.Exception
+open import Unparameterized.Core.EquationalTheory
+
 open Functor ⦃...⦄
 
 module FileAlg (S : Set) (A : Set₁) where
@@ -181,6 +186,36 @@ module FileAlg (S : Set) (A : Set₁) where
   nFclose : G.Natural ⊤ oFclose
   nFclose f c = refl
 
+  data StateAx : Theory Full where
+    ax-gq : StateAx (liftΓ eqGQ)
+    ax-pg : StateAx (liftΓ eqPG)
+    ax-gp : StateAx (liftΓ eqGP)
+    ax-gg : StateAx (liftΓ eqGG)
+    ax-pp : StateAx (liftΓ eqPP)
+
+  stateModel : Models StateAx {C = C} algD
+  stateModel _ ax-gq = λ ρ t → eqGQ-ok ρ (lower t)
+  stateModel _ ax-pg = λ ρ t → eqPG-ok ρ (lower t)
+  stateModel _ ax-gp = λ ρ t → eqGP-ok ρ (lower t)
+  stateModel _ ax-gg = λ ρ t → eqGG-ok ρ (lower t)
+  stateModel _ ax-pp = λ ρ t → eqPP-ok ρ (lower t)
+
+  data FileAx : Theory Full where
+    ax-open-close  : FileAx (liftΓ eq-open-close)
+    ax-write-write : FileAx (liftΓ eq-write-write)
+    ax-write-read  : FileAx (liftΓ eq-write-read)
+    ax-read-ignore : FileAx (liftΓ eq-read-ignore)
+    ax-read-write  : FileAx (liftΓ eq-read-write)
+    ax-read-read   : FileAx (liftΓ eq-read-read)
+
+  fileModel : Models FileAx {C = C} algD
+  fileModel _ ax-open-close  = λ ρ t → eq-open-close-ok ρ (lower t)
+  fileModel _ ax-write-write = λ ρ t → eq-write-write-ok ρ (lower t)
+  fileModel _ ax-write-read  = λ ρ t → eq-write-read-ok ρ (lower t)
+  fileModel _ ax-read-ignore = λ ρ t → eq-read-ignore-ok ρ (lower t)
+  fileModel _ ax-read-write  = λ ρ t → eq-read-write-ok ρ (lower t)
+  fileModel _ ax-read-read   = λ ρ t → eq-read-read-ok ρ (lower t)
+
   ----------------------------------------------------------------------
   -- Exception-lovene eq1-eq9 mod den samlede algebra
 
@@ -222,9 +257,107 @@ module FileAlg (S : Set) (A : Set₁) where
     module PutFclose (s : S)              = G.Comm ⊤ ⊤ (oPut s) (nPut s) oFclose      nFclose     (λ u → refl)
 
 
+  ----------------------------------------------------------------------
+  -- Exc-teorien (love fra Gen). Γ : Set løftes med liftΓ.
+
+  data ExcAx : Theory Full where
+    ax-catch-end   : ∀ X       → ExcAx (liftΓ (G.eq1 X))
+    ax-catch-throw : ∀ X       → ExcAx (liftΓ (G.eq2 X))
+    ax-end-through : ∀ X W     → ExcAx (G.eq-end-through X W)
+    ax-catch-bind  : ∀ X Y V   → ExcAx (G.Bind.eq3 X Y V)
+    ax-bind-end    : ∀ X Y V   → ExcAx (G.Bind.eq4 X Y V)
+    ax-throw-bind  : ∀ X Y V   → ExcAx (G.Bind.eq5 X Y V)
+    ax-catch-distr : ∀ X Y V   → ExcAx (G.Bind.eq6 X Y V)
+
+    -- catch/throw/end mod en vilkårlig state- eller fil-operation
+    ax-catch-get    : ∀ X Y V     → ExcAx (liftΓ (ExcLaws.IGet.eq7 X Y V))
+    ax-throw-get    : ∀ X Y V     → ExcAx (ExcLaws.IGet.eq8 X Y V)
+    ax-end-get      : ∀ X Y V     → ExcAx (ExcLaws.IGet.eq9 X Y V)
+    ax-catch-put    : ∀ X Y V s   → ExcAx (liftΓ (ExcLaws.IPut.eq7 X Y V s))
+    ax-throw-put    : ∀ X Y V s   → ExcAx (ExcLaws.IPut.eq8 X Y V s)
+    ax-end-put      : ∀ X Y V s   → ExcAx (ExcLaws.IPut.eq9 X Y V s)
+    ax-catch-fopen  : ∀ X Y V p   → ExcAx (liftΓ (ExcLaws.IFopen.eq7 X Y V p))
+    ax-throw-fopen  : ∀ X Y V p   → ExcAx (ExcLaws.IFopen.eq8 X Y V p)
+    ax-end-fopen    : ∀ X Y V p   → ExcAx (ExcLaws.IFopen.eq9 X Y V p)
+    ax-catch-fread  : ∀ X Y V     → ExcAx (liftΓ (ExcLaws.IFread.eq7 X Y V))
+    ax-throw-fread  : ∀ X Y V     → ExcAx (ExcLaws.IFread.eq8 X Y V)
+    ax-end-fread    : ∀ X Y V     → ExcAx (ExcLaws.IFread.eq9 X Y V)
+    ax-catch-fwrite : ∀ X Y V s   → ExcAx (liftΓ (ExcLaws.IFwrite.eq7 X Y V s))
+    ax-throw-fwrite : ∀ X Y V s   → ExcAx (ExcLaws.IFwrite.eq8 X Y V s)
+    ax-end-fwrite   : ∀ X Y V s   → ExcAx (ExcLaws.IFwrite.eq9 X Y V s)
+    ax-catch-fclose : ∀ X Y V     → ExcAx (liftΓ (ExcLaws.IFclose.eq7 X Y V))
+    ax-throw-fclose : ∀ X Y V     → ExcAx (ExcLaws.IFclose.eq8 X Y V)
+    ax-end-fclose   : ∀ X Y V     → ExcAx (ExcLaws.IFclose.eq9 X Y V)
+
+  excModel : Models ExcAx {C = C} algD
+  excModel _ (ax-catch-end X)         = λ ρ t → G.eq1-ok X ρ (lower t)
+  excModel _ (ax-catch-throw X)       = λ ρ t → G.eq2-ok X ρ (lower t)
+  excModel _ (ax-end-through X W)     = G.eq-end-through-ok X W
+  excModel _ (ax-catch-bind X Y V)    = G.Bind.eq3-ok X Y V
+  excModel _ (ax-bind-end X Y V)      = G.Bind.eq4-ok X Y V
+  excModel _ (ax-throw-bind X Y V)    = G.Bind.eq5-ok X Y V
+  excModel _ (ax-catch-distr X Y V)   = G.Bind.eq6-ok X Y V
+  excModel _ (ax-catch-get X Y V)     = λ ρ t → ExcLaws.IGet.eq7-ok X Y V ρ (lower t)
+  excModel _ (ax-throw-get X Y V)     = ExcLaws.IGet.eq8-ok X Y V
+  excModel _ (ax-end-get X Y V)       = ExcLaws.IGet.eq9-ok X Y V
+  excModel _ (ax-catch-put X Y V s)   = λ ρ t → ExcLaws.IPut.eq7-ok X Y V s ρ (lower t)
+  excModel _ (ax-throw-put X Y V s)   = ExcLaws.IPut.eq8-ok X Y V s
+  excModel _ (ax-end-put X Y V s)     = ExcLaws.IPut.eq9-ok X Y V s
+  excModel _ (ax-catch-fopen X Y V p) = λ ρ t → ExcLaws.IFopen.eq7-ok X Y V p ρ (lower t)
+  excModel _ (ax-throw-fopen X Y V p) = ExcLaws.IFopen.eq8-ok X Y V p
+  excModel _ (ax-end-fopen X Y V p)   = ExcLaws.IFopen.eq9-ok X Y V p
+  excModel _ (ax-catch-fread X Y V)   = λ ρ t → ExcLaws.IFread.eq7-ok X Y V ρ (lower t)
+  excModel _ (ax-throw-fread X Y V)   = ExcLaws.IFread.eq8-ok X Y V
+  excModel _ (ax-end-fread X Y V)     = ExcLaws.IFread.eq9-ok X Y V
+  excModel _ (ax-catch-fwrite X Y V s)= λ ρ t → ExcLaws.IFwrite.eq7-ok X Y V s ρ (lower t)
+  excModel _ (ax-throw-fwrite X Y V s)= ExcLaws.IFwrite.eq8-ok X Y V s
+  excModel _ (ax-end-fwrite X Y V s)  = ExcLaws.IFwrite.eq9-ok X Y V s
+  excModel _ (ax-catch-fclose X Y V)  = λ ρ t → ExcLaws.IFclose.eq7-ok X Y V ρ (lower t)
+  excModel _ (ax-throw-fclose X Y V)  = ExcLaws.IFclose.eq8-ok X Y V
+  excModel _ (ax-end-fclose X Y V)    = ExcLaws.IFclose.eq9-ok X Y V
+
+  ----------------------------------------------------------------------
+  -- Kommutationslove (tensorens ekstra love)
+
+  data CommSF : Theory Full where
+    ax-get-fopen  : ∀ p     → CommSF (liftΓ (TensorLaws.GetFopen.eqComm p))
+    ax-get-fread  :           CommSF (liftΓ TensorLaws.GetFread.eqComm)
+    ax-get-fwrite : ∀ s     → CommSF (liftΓ (TensorLaws.GetFwrite.eqComm s))
+    ax-get-fclose :           CommSF (liftΓ TensorLaws.GetFclose.eqComm)
+    ax-put-fopen  : ∀ s p   → CommSF (liftΓ (TensorLaws.PutFopen.eqComm s p))
+    ax-put-fread  : ∀ s     → CommSF (liftΓ (TensorLaws.PutFread.eqComm s))
+    ax-put-fwrite : ∀ s t   → CommSF (liftΓ (TensorLaws.PutFwrite.eqComm s t))
+    ax-put-fclose : ∀ s     → CommSF (liftΓ (TensorLaws.PutFclose.eqComm s))
+
+  commSFModel : Models CommSF {C = C} algD
+  commSFModel _ (ax-get-fopen p)    = λ ρ t → TensorLaws.GetFopen.eqComm-ok p ρ (lower t)
+  commSFModel _ ax-get-fread        = λ ρ t → TensorLaws.GetFread.eqComm-ok ρ (lower t)
+  commSFModel _ (ax-get-fwrite s)   = λ ρ t → TensorLaws.GetFwrite.eqComm-ok s ρ (lower t)
+  commSFModel _ ax-get-fclose       = λ ρ t → TensorLaws.GetFclose.eqComm-ok ρ (lower t)
+  commSFModel _ (ax-put-fopen s p)  = λ ρ t → TensorLaws.PutFopen.eqComm-ok s p ρ (lower t)
+  commSFModel _ (ax-put-fread s)    = λ ρ t → TensorLaws.PutFread.eqComm-ok s ρ (lower t)
+  commSFModel _ (ax-put-fwrite s u) = λ ρ t → TensorLaws.PutFwrite.eqComm-ok s u ρ (lower t)
+  commSFModel _ (ax-put-fclose s)   = λ ρ t → TensorLaws.PutFclose.eqComm-ok s ρ (lower t)
+
+  ----------------------------------------------------------------------
+  -- Tensor og kombineret teori
+
+  StateFile : Theory Full
+  StateFile = StateAx ⊗⟨ CommSF ⟩ FileAx
+
+  stateFileModel : Models StateFile {C = C} algD
+  stateFileModel = ⊗-model StateAx FileAx CommSF stateModel fileModel commSFModel
+
+  CombAx : Theory Full
+  CombAx = ExcAx ∪ StateFile
+
+  combModel : Models CombAx {C = C} algD
+  combModel = ∪-model ExcAx StateFile excModel stateFileModel
+
 
 module FileExample where
-  open FileAlg ℕ ⊤₁   
+  open FileAlg ℕ ⊤₁
+  open EquivalentComputations CombAx   
 
   genF : ⊤₁ → C
   genF x = λ hd s m → (just x , s) , m
@@ -263,3 +396,27 @@ module FileExample where
 
   test-good : runF program2 0 "init" ≡ ((just tt₁ , 0) , "hello")
   test-good = refl
+
+
+  prog-two-writes : Free Full ⊤₁
+  prog-two-writes =
+    op (i₂ (i₂ (fopen "f"
+      (op (i₂ (i₂ (fwrite "Goodmorning"
+        (op (i₂ (i₂ (fwrite "hello"
+          (op (i₂ (i₂ (fclose (pure tt₁))))))))))))))))
+
+  prog-one-write : Free Full ⊤₁
+  prog-one-write =
+    op (i₂ (i₂ (fopen "f"
+      (op (i₂ (i₂ (fwrite "hello"
+        (op (i₂ (i₂ (fclose (pure tt₁))))))))))))
+
+  equiv-writes : prog-two-writes ~ prog-one-write
+  equiv-writes =
+    ~cong {m = op (i₂ (i₂ (fopen "f" (pure tt₁))))}
+          ~refl
+          (λ _ →
+            ~cong {k = λ _ → op (i₂ (i₂ (fclose (pure tt₁))))}
+                  (~eq (inj₂ (inj₁ (inj₂ ax-write-write)))
+                       (lift ("Goodmorning" , "hello")))
+                  (λ _ → ~refl))

@@ -80,20 +80,20 @@ test-good = refl
 prog-two-writes : Free Full ⊤₁ Closed Closed
 prog-two-writes =
   op (i₂ (i₂ (fopen getOC′ refl injO "f"
-    (op (i₂ (i₂ (fwrite getOC′ refl "first"
-      (op (i₂ (i₂ (fwrite getOC′ refl "second"
+    (op (i₂ (i₂ (fwrite getOC′ refl "Goodmorning"
+      (op (i₂ (i₂ (fwrite getOC′ refl "hello"
         (op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))))))))))))))
 
 prog-one-write : Free Full ⊤₁ Closed Closed
 prog-one-write =
   op (i₂ (i₂ (fopen getOC′ refl injO "f"
-    (op (i₂ (i₂ (fwrite getOC′ refl "second"
+    (op (i₂ (i₂ (fwrite getOC′ refl "hello"
       (op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))))))))))
 
 equiv-writes : prog-two-writes ~ prog-one-write
 equiv-writes =
   ~cong { m = op (i₂ (i₂ (fopen getOC′ refl injO "f" (pure tt₁))))} ~refl (λ _ →
     ~cong {k = λ _ → op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))}
-      (~eq (inj₂ (inj₁ (inj₂ (ax-write-write Open getOC′ refl "first" "second")))) tt₁)
+      (~eq (inj₂ (inj₁ (inj₂ (ax-write-write Open getOC′ refl "Goodmorning" "hello")))) tt₁)
           (λ _ → ~refl))
 
