@@ -82,8 +82,8 @@ module ExcTheory {I : Set}
   data ExcAx : ∀ {i j : I} {Γ A : Set₁} → Equation S Γ A i j → Set₁ where
     ax-catch-end    : ∀ {i j}     X   → ExcAx (eq-Catch-End {i} {j} X)
     ax-catch-throw  : ∀ {i k j}   X   → ExcAx (eq-Catch-Throw {i} {k} {j} X)
-    ax-end-through  : ∀ {i k j}   X   → ExcAx (eq-end-through {i} {k} {j} X)
-    ax-catch-bind   : ∀ {i k j}   X   → ExcAx (eq3 {i} {k} {j} X)
+    ax-end-through  : ∀ {i k j}   X   → ExcAx (eq-End-Through {i} {k} {j} X)
+    ax-catch-bind   : ∀ {i k j}   X   → ExcAx (eq-Catch-Bind {i} {k} {j} X)
     ax-bind-end     : ∀ {i k j}   X W → ExcAx (eq-Bind-lovene {i} {k} {j} X W)
     ax-throw-bind   : ∀ {i k j}   X   → ExcAx (eq-Throw-Bind {i} {k} {j} X)
     ax-catch-distr  : ∀ {i k m j} X W → ExcAx (eq-Catch-Distr {i} {k} {m} {j} X W)
@@ -92,8 +92,8 @@ module ExcTheory {I : Set}
   excModel : Models {Σ = S} ExcAx {C = C} algE
   excModel _ (ax-catch-end X)     = eq-Catch-End-ok X
   excModel _ (ax-catch-throw X)   = eq-Catch-Throw-ok X
-  excModel _ (ax-end-through X)   = eq-end-through-ok X
-  excModel _ (ax-catch-bind X)    = eq3-ok X
+  excModel _ (ax-end-through X)   = eq-End-Through-ok X
+  excModel _ (ax-catch-bind X)    = eq-Catch-Bind-ok X
   excModel _ (ax-bind-end X W)    = eq-Bind-lovene-ok X W
   excModel _ (ax-throw-bind X)    = eq-Throw-Bind-ok X
   excModel _ (ax-catch-distr X W) = eq-Catch-Distr-ok X W

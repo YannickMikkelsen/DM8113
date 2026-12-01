@@ -8,6 +8,7 @@ open import Relation.Binary.PropositionalEquality using (refl)
 open import Unparameterized.Core.Free
 open import Unparameterized.Effects.State
 open import Unparameterized.Effects.File
+open import Unparameterized.Effects.Exception
 open import Unparameterized.Core.EquationalTheory
 open import Unparameterized.Combined.Algebra S A
 

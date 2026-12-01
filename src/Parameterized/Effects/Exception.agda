@@ -173,14 +173,14 @@ module Gen {I : Set}
   Γ₃ : Set → I → Set₁
   Γ₃ X i = J i X × X
 
-  eq-end-through : ∀ {i k j} (X : Set) → Equation S (Γ₃ X i × Hd j × Kont X k j) ⊥₁ i j
-  eq-end-through {k = k} X =
+  eq-End-Through : ∀ {i k j} (X : Set) → Equation S (Γ₃ X i × Hd j × Kont X k j) ⊥₁ i j
+  eq-End-Through {k = k} X =
       (λ { ((ℓ , x) , hd , kt) → op (i₁ (catch {k = k} {A = X}
                                           (λ _ → op (i₁ (end ℓ x))) hd kt)) })
     ≐ (λ { ((ℓ , x) , hd , kt) → op (i₁ (end ℓ x)) })
 
-  eq-end-through-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-end-through {i} {k} {j} X)
-  eq-end-through-ok X gen ((ℓ , x) , hd , kt) = refl
+  eq-End-Through-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-End-Through {i} {k} {j} X)
+  eq-End-Through-ok X gen ((ℓ , x) , hd , kt) = refl
 
   ----------------------------------------------------------------------
 
@@ -304,8 +304,8 @@ module Gen {I : Set}
           (funext (λ a → main X gen kt (wk a) hd))
           (funext (λ s → main X gen kt (wh s) hd))
 
-  eq3 : ∀ {i k j} (X : Set) → Equation S (WFTerm X i k × Kont X k j) ⊥₁ i j
-  eq3 {k = k} X =
+  eq-Catch-Bind : ∀ {i k j} (X : Set) → Equation S (WFTerm X i k × Kont X k j) ⊥₁ i j
+  eq-Catch-Bind {k = k} X =
       (λ { (wft p _ , kt) →
             op (i₁ (catch {k = k} {A = X}
                           (λ ℓ → p >>=S K1 X ℓ)
@@ -313,8 +313,8 @@ module Gen {I : Set}
                           kt)) })
     ≐ (λ { (wft p _ , kt) → p >>=S kT X kt })
 
-  eq3-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq3 {i} {k} {j} X)
-  eq3-ok X gen (wft p wf , kt) = funext (λ hd → main X gen kt wf hd)
+  eq-Catch-Bind-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Bind {i} {k} {j} X)
+  eq-Catch-Bind-ok X gen (wft p wf , kt) = funext (λ hd → main X gen kt wf hd)
 
   ----------------------------------------------------------------------
   -- Bind-lovene. p, h, k er Free-programmer i Γ; fortsættelsen er kt i Γ.

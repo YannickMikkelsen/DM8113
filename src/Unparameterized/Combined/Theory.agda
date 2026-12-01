@@ -3,6 +3,7 @@ module Unparameterized.Combined.Theory (S : Set) (A : Set₁) where
 open import Unparameterized.Core.Free
 open import Unparameterized.Effects.State
 open import Unparameterized.Effects.File
+open import Unparameterized.Effects.Exception
 open import Unparameterized.Core.EquationalTheory
 open import Unparameterized.Combined.Algebra S A
 open import Unparameterized.Combined.StateLaws S A
