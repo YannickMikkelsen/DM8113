@@ -11,8 +11,8 @@ open import Data.Product using (_×_; _,_)
 postulate
   funext : ∀ {a b} {A : Set a} {B : A → Set b} {f g : (x : A) → B x} → (∀ x → f x ≡ g x) → f ≡ g
 
-cong₃ : ∀ {a b Continuation d} {A : Set a} {B : Set b} {C : Set c} {D : Set d}
-        (f : A → B → Continuation → D) {x y : A} {u v : B} {s t : C}
+cong₃ : ∀ {a b c d} {A : Set a} {B : Set b} {C : Set c} {D : Set d}
+        (f : A → B → C → D) {x y : A} {u v : B} {s t : C}
       → x ≡ y → u ≡ v → s ≡ t → f x u s ≡ f y v t
 cong₃ f refl refl refl = refl
 
@@ -48,7 +48,6 @@ data Exc (J : Set → Set₁) (K : Set₁) : Set₁ where
   end   : {A : Set} → J A → A → Exc J K
   catch : {A : Set} → (J A → K) → K → (A → K) → Exc J K
 
--- end j x >>= k = end j x
 instance
   fExc : ∀ {J} → Functor (Exc J)
   fExc = record { fmap = λ where
@@ -72,34 +71,6 @@ prog = op (i₁ (catch {A = ⊤}
 
 JΣ : (Σ : Set₁ → Set₁) → (R : Set₁) → Set → Set₁
 JΣ Σ R X = X → Free Σ (Maybe R)
-
-
--- {-# TERMINATING #-}
--- hexc : ∀ {Σ A} ⦃ _ : Functor Σ ⦄
---      → Free (Exc (JΣ Σ A) + Σ) A → Free Σ (Maybe A)
--- hexc (pure x) = pure (just x)
--- hexc (op (i₁ throw)) = pure nothing
--- hexc (op (i₁ (end j x))) = j x
--- hexc (op (i₁ (catch p h k))) = --er ikke rekdig for lige nu siger vi hvis k fajler kører vi h der er ikke rekdigt. det skal værer hvis p og kun p fejler kører vi h.
---   hexc (p (λ x → hexc (k x))) >>= λ where
---     (just a) → pure (just a)
---     nothing  → hexc h
--- hexc (op (i₂ x)) = op (fmap hexc x)
-
-
-
--- {-# TERMINATING #-}
--- go : ∀ {Σ A} ⦃ _ : Functor Σ ⦄
---    → Free (Exc (JΣ Σ A) + Σ) A → Free Σ (Maybe A) → Free Σ (Maybe A)
--- go (pure x)                hd = pure (just x)
--- go (op (i₁ throw))         hd = hd
--- go (op (i₁ (end j x)))     hd = j x
--- go (op (i₁ (catch p h k))) hd = go (p (λ x → go (k x) hd)) (go h hd)
--- go (op (i₂ x))             hd = op (fmap (λ m → go m hd) x)
-
--- hexc : ∀ {Σ A} ⦃ _ : Functor Σ ⦄
---      → Free (Exc (JΣ Σ A) + Σ) A → Free Σ (Maybe A)
--- hexc m = go m (pure nothing)
 
 ------------------------------------------------------------------------------------------------------------------------------------------------
 -- Lave om til en algebra
@@ -133,8 +104,6 @@ algH (i₂ x)           = λ hd → op (fmap (λ m → m hd) x)
 hexc' : ∀ {Σ A} ⦃ _ : Functor Σ ⦄ → Free (Exc (JΣ Σ A) + Σ) A → Free Σ (Maybe A)
 hexc' m = fold genH algH m (pure nothing)
 
- 
-
 
 infix 4 _≐_
 data Equation {lΓ : Level} (Σ : Set₁ → Set₁) (Γ : Set lΓ) (V : Set₁) : Set (suc zero ⊔ lΓ) where
@@ -145,7 +114,8 @@ lhs (l ≐ r) = l
 rhs (l ≐ r) = r
 
 -- Definition 2.1
-respects : ∀ {lΓ : Level} {Σ : Set₁ → Set₁} {Γ : Set lΓ} {V Continuation : Set₁} ⦃ _ : Functor Σ ⦄ → (Σ Continuation → C) → Equation Σ Γ V → Set (suc zero ⊔ lΓ)
+respects : ∀ {lΓ : Level} {Σ : Set₁ → Set₁} {Γ : Set lΓ} {V C : Set₁} ⦃ _ : Functor Σ ⦄
+           → (Σ C → C) → Equation Σ Γ V → Set (suc zero ⊔ lΓ)
 respects {V = V} {C = C} alg eq =
   ∀ (ρ : V → C) t → fold ρ alg (lhs eq t) ≡ fold ρ alg (rhs eq t)
 
@@ -205,11 +175,11 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
     eq6-ok : respects algH eq6
     eq6-ok ρ (p , h , k , f) = refl
 
-    data NoPure {R : Set₁} : Free S R → Set₁ where   -- sluter altid på end eller throw
+    data NoPure {R : Set₁} : Free S R → Set₁ where   -- slutter altid på end eller throw
       np-throw : NoPure (op (i₁ throw))
       np-end   : ∀ {W} (j : J W) (y : W) → NoPure (op (i₁ (end j y)))
-      np-op    : ∀ Continuation (x : Ar Continuation → Free S R) → (∀ a → NoPure (x a))
-               → NoPure (op (i₂ (opr Continuation x)))
+      np-op    : ∀ opName (x : Ar opName → Free S R) → (∀ a → NoPure (x a))
+               → NoPure (op (i₂ (opr opName x)))
       np-catch : ∀ {W} (p : J W → Free S R) (h : Free S R) (k : W → Free S R)
                → (∀ j → NoPure (p j)) → NoPure h → (∀ a → NoPure (k a))
                → NoPure (op (i₁ (catch p h k)))
@@ -218,8 +188,8 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
       wf-pure  : ∀ y → WF (pure y)
       wf-throw : WF (op (i₁ throw))
       wf-end   : ∀ {W} (j : J W) (y : W) → WF (op (i₁ (end j y)))
-      wf-op    : ∀ Continuation (x : Ar Continuation → Free S R) → (∀ a → WF (x a))
-               → WF (op (i₂ (opr Continuation x)))
+      wf-op    : ∀ opName (x : Ar opName → Free S R) → (∀ a → WF (x a))
+               → WF (op (i₂ (opr opName x)))
       wf-catch : ∀ {W} (p : J W → Free S R) (h : Free S R) (k : W → Free S R)
                → (∀ j → NoPure (p j)) → WF h → (∀ a → WF (k a))
                → WF (op (i₁ (catch p h k)))
@@ -244,8 +214,8 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
             → NoPure q → fold g algH (q >>= f₁) ≡ fold g algH (q >>= f₂)
     np-bind g f₁ f₂ np-throw = refl
     np-bind g f₁ f₂ (np-end j y) = refl
-    np-bind g f₁ f₂ (np-op Continuation x ih) =
-      cong (λ F → λ hd → op (opr Continuation (λ b → F b hd)))
+    np-bind g f₁ f₂ (np-op opName x ih) =
+      cong (λ F → λ hd → op (opr opName (λ b → F b hd)))
            (funext (λ b → np-bind g f₁ f₂ (ih b)))
     np-bind g f₁ f₂ (np-catch b h k nb nh nk) =
       cong₃ (λ B Hh K → λ hd → B (λ x → K x hd) (Hh hd))
@@ -259,7 +229,7 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
     main ρ k (wf-pure (lift y)) hd = refl
     main ρ k wf-throw          hd = refl
     main ρ k (wf-end j y)      hd = refl
-    main ρ k (wf-op Continuation x ih)    hd = cong (λ F → op (opr Continuation F)) (funext (λ b → main ρ k (ih b) hd))
+    main ρ k (wf-op opName x ih)    hd = cong (λ F → op (opr opName F)) (funext (λ b → main ρ k (ih b) hd))
     main ρ k (wf-catch b h' k'' nb wh wk) hd =
       cong₃ (λ B Jv Hv → B Jv Hv)
             (funext (λ j → np-bind ρ
@@ -318,26 +288,17 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
               op (i₁ (opr p1 (λ a1 →
                 if a1 == b then pure (k2 a2) else pure (k1 a1))))))))
 
-    -- eqComm-ok : respects algH eqComm
-    -- eqComm-ok = ?
-
-
-
-
-
 
 ------------- test
-
--- Skriv test her 
 
 module Tests where
 
   J₀ = JΣ Fire ⊤₁
   S₀ = Exc J₀ + Fire
-  T  = Free S₀ ⊤₁             
-  R  = Free Fire (Maybe ⊤₁)    
+  T  = Free S₀ ⊤₁
+  ResultTree = Free Fire (Maybe ⊤₁)
 
-  run : T → R
+  run : T → ResultTree
   run = hexc' {Σ = Fire} {A = ⊤₁}
 
   throw' : T
@@ -352,13 +313,13 @@ module Tests where
   catch' : (J₀ ⊤ → T) → T → (⊤ → T) → T
   catch' p h k = op (i₁ (catch {A = ⊤} p h k))
 
-  ok : R
+  ok : ResultTree
   ok = pure (just tt₁)
 
-  fail : R
+  fail : ResultTree
   fail = pure nothing
 
-  fired : R → R
+  fired : ResultTree → ResultTree
   fired r = op (fire r)
 
   t-pure : run (pure tt₁) ≡ ok
@@ -391,8 +352,6 @@ module Tests where
 
   t-eq5 : run (throw' >>= λ _ → fire' (pure tt₁)) ≡ fail
   t-eq5 = refl
-
-
 
 
   lhs3 : T → (⊤ → T) → T

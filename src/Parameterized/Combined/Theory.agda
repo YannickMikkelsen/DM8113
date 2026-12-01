@@ -13,11 +13,11 @@ open CombinedAlgebra I A
 StateFile : Theory Full
 StateFile = StateAx ⊗⟨ CommSF ⟩ FileAx
 
-stateFileModel : Models {Σ = Full} ⦃ fFull ⦄ StateFile {C = C} algD
+stateFileModel : Models {Σ = Full} ⦃ fFull ⦄ StateFile {C = Continuation} algD
 stateFileModel = ⊗-model ⦃ fFull ⦄ StateAx FileAx CommSF stateModel fileModel commSFModel
 
 CombAx : Theory Full
-CombAx = E.ExcAx ∪ StateFile
+CombAx = ExcLawsTheory.ExcAx ∪ StateFile
 
-combModel : Models {Σ = Full} ⦃ fFull ⦄ CombAx {C = C} algD
-combModel = ∪-model ⦃ fFull ⦄ E.ExcAx StateFile E.excModel stateFileModel
+combModel : Models {Σ = Full} ⦃ fFull ⦄ CombAx {C = Continuation} algD
+combModel = ∪-model ⦃ fFull ⦄ ExcLawsTheory.ExcAx StateFile ExcLawsTheory.excModel stateFileModel

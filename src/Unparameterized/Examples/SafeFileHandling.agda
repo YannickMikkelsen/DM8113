@@ -19,10 +19,10 @@ open import Unparameterized.Combined.Theory ℕ ⊤₁
 
 open EquivalentComputations CombAx
 
-genF : ⊤₁ → C
+genF : ⊤₁ → Continuation
 genF x = λ hd s m → (just x , s) , m
 
-runF : Free Full ⊤₁ → D
+runF : Free Full ⊤₁ → FileCarrier
 runF t = fold genF algD t (λ s m → (nothing , s) , m)
 
 -- throw in body

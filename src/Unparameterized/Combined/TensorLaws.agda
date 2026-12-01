@@ -1,8 +1,8 @@
 module Unparameterized.Combined.TensorLaws (S : Set) (A : Set₁) where
 
-open import Data.Unit    using (⊤; tt)
-open import Data.String  using (String)
-open import Level      using (lift; lower)
+open import Data.Unit using (⊤)
+open import Data.String using (String)
+open import Level       using (lower)
 open import Relation.Binary.PropositionalEquality using (refl)
 
 open import Unparameterized.Core.Free
@@ -38,7 +38,7 @@ data CommSF : Theory Full where
   ax-put-fwrite : ∀ s t   → CommSF (liftΓ (TensorLaws.PutFwrite.eqComm s t))
   ax-put-fclose : ∀ s     → CommSF (liftΓ (TensorLaws.PutFclose.eqComm s))
 
-commSFModel : Models CommSF {C = C} algD
+commSFModel : Models CommSF {C = Continuation} algD
 commSFModel _ (ax-get-fopen p)    = λ ρ t → TensorLaws.GetFopen.eqComm-ok p ρ (lower t)
 commSFModel _ ax-get-fread        = λ ρ t → TensorLaws.GetFread.eqComm-ok ρ (lower t)
 commSFModel _ (ax-get-fwrite s)   = λ ρ t → TensorLaws.GetFwrite.eqComm-ok s ρ (lower t)

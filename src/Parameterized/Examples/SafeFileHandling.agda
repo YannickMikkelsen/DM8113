@@ -15,21 +15,21 @@ open import Parameterized.Core.EquationalTheory
 open import Parameterized.Effects.State
 
 
-I′ : Set
-I′ = FStatus
+FileStatus : Set
+FileStatus = FStatus
 
-getOC′ : ProjF I′
-getOC′ s = s
+getStatus : ProjF FileStatus
+getStatus s = s
 
-injO : InjF I′ Open I′
-injO _ SOpen = Open
+openFile : InjF FileStatus Open FileStatus
+openFile _ SOpen = Open
 
-injC : InjF I′ Closed I′
-injC _ SClosed = Closed
+closeFile : InjF FileStatus Closed FileStatus
+closeFile _ SClosed = Closed
 
-open FileAlg I′ ⊤₁
-open FileLaws I′ ⊤₁
-open Parameterized.Combined.Theory I′ ⊤₁
+open CombinedAlgebra FileStatus ⊤₁
+open FileLaws FileStatus ⊤₁
+open Parameterized.Combined.Theory FileStatus ⊤₁
 open EquivalentComputations ⦃ fFull ⦄ CombAx
 
 _>>==_ : ∀ {A B : Set₁} {i j k} → Free Full A i j → (A → Free Full B j k) → Free Full B i k
@@ -38,38 +38,38 @@ _>>==_ = _>>=_ ⦃ fFull ⦄
 -- det der kommer efter catch (filen er lukket)
 rest : ⊤₁ → Free Full ⊤₁ Closed Closed
 rest _ =
-  op (i₂ (i₂ (fopen getOC′ refl injO "ff"
-    (op (i₂ (i₂ (fwrite getOC′ refl "hello"
-      (op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))))))))))
+  op (i₂ (i₂ (fopen getStatus refl openFile "ff"
+    (op (i₂ (i₂ (fwrite getStatus refl "hello"
+      (op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))))))))))
 
 -- handleren matcher på tilstanden: i Open lukker den filen
-handler : (s : I′) → Free Full ⊤₁ s Closed
-handler Open   = op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))
+handler : (s : FileStatus) → Free Full ⊤₁ s Closed
+handler Open   = op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))
 handler Closed = pure tt₁
 
 -- end j tt i kroppen
 program2 : Free Full ⊤₁ Closed Closed
 program2 =
-  op (i₂ (i₂ (fopen getOC′ refl injO "f"
+  op (i₂ (i₂ (fopen getStatus refl openFile "f"
     (op (i₁ (catch {k = Open} {A = ⊤}
-       (λ j → op (i₂ (i₂ (fwrite getOC′ refl "GoodMorning" (op (i₁ (end j tt)))))))
+       (λ j → op (i₂ (i₂ (fwrite getStatus refl "GoodMorning" (op (i₁ (end j tt)))))))
        (handler)
-       (λ _ → op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁)))))))
+       (λ _ → op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁)))))))
      >>== rest))))
 
 -- throw i kroppen: handleren skal lukke filen i Open
 program1 : Free Full ⊤₁ Closed Closed
 program1 =
-  op (i₂ (i₂ (fopen getOC′ refl injO "f"
+  op (i₂ (i₂ (fopen getStatus refl openFile "f"
     (op (i₁ (catch {k = Open} {A = ⊤}
-       (λ j → op (i₂ (i₂ (fwrite getOC′ refl "GoodMorning" (op (i₁ throw))))))
+       (λ j → op (i₂ (i₂ (fwrite getStatus refl "GoodMorning" (op (i₁ throw))))))
        handler
-       (λ _ → op (i₂ (i₂ (fclose (getOC′) refl injC (pure tt₁)))))))
+       (λ _ → op (i₂ (i₂ (fclose (getStatus) refl closeFile (pure tt₁)))))))
      >>== rest))))
 
 -- Den lækkende handler kan IKKE skrives:
 --   (λ s → pure tt₁)                       kræver s ≡ Closed for alle s
---   (λ s → op (… fopen getOC′ {!!} …))     kræver getOC′ s ≡ Closed for alle s
+--   (λ s → op (… fopen getStatus {!!} …))     kræver getStatus s ≡ Closed for alle s
 
 test-throw : runD program1 "" ≡ ((just tt₁ , Closed) , "hello")
 test-throw = refl
@@ -80,21 +80,20 @@ test-good = refl
 
 prog-two-writes : Free Full ⊤₁ Closed Closed
 prog-two-writes =
-  op (i₂ (i₂ (fopen getOC′ refl injO "f"
-    (op (i₂ (i₂ (fwrite getOC′ refl "Goodmorning"
-      (op (i₂ (i₂ (fwrite getOC′ refl "hello"
-        (op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))))))))))))))
+  op (i₂ (i₂ (fopen getStatus refl openFile "f"
+    (op (i₂ (i₂ (fwrite getStatus refl "Goodmorning"
+      (op (i₂ (i₂ (fwrite getStatus refl "hello"
+        (op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))))))))))))))
 
 prog-one-write : Free Full ⊤₁ Closed Closed
 prog-one-write =
-  op (i₂ (i₂ (fopen getOC′ refl injO "f"
-    (op (i₂ (i₂ (fwrite getOC′ refl "hello"
-      (op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))))))))))
+  op (i₂ (i₂ (fopen getStatus refl openFile "f"
+    (op (i₂ (i₂ (fwrite getStatus refl "hello"
+      (op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))))))))))
 
 equiv-writes : prog-two-writes ~ prog-one-write
 equiv-writes =
-  ~cong { m = op (i₂ (i₂ (fopen getOC′ refl injO "f" (pure tt₁))))} ~refl (λ _ →
-    ~cong {k = λ _ → op (i₂ (i₂ (fclose getOC′ refl injC (pure tt₁))))}
-      (~eq (inj₂ (inj₁ (inj₂ (ax-write-write Open getOC′ refl "Goodmorning" "hello")))) tt₁)
+  ~cong { m = op (i₂ (i₂ (fopen getStatus refl openFile "f" (pure tt₁))))} ~refl (λ _ →
+    ~cong {k = λ _ → op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))}
+      (~eq (inj₂ (inj₁ (inj₂ (ax-write-write Open getStatus refl "Goodmorning" "hello")))) tt₁)
           (λ _ → ~refl))
-

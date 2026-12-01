@@ -19,7 +19,7 @@ Theory {I} Σ = ∀ {i j : I} {Γ A : Set₁} → Equation Σ Γ A i j → Set�
 -- (C, alg) er en model af T, hvis alle aksiomer med slutindeks j₀ respekteres
 Models : ∀ {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)} ⦃ _ : Functor Σ ⦄
            (T : Theory Σ) {C : I → I → Set₁}
-       → (∀ {a j} → Σ Continuation a j → Continuation a j) → Set₂
+       → (∀ {a j} → Σ C a j → C a j) → Set₂
 Models {I} {Σ} T {C} alg =
   ∀ {i j : I} {Γ A : Set₁} (e : Equation Σ Γ A i j) → T e → respects alg e
 
@@ -30,9 +30,9 @@ module EquivalentComputations
   infix 4 _~_
 
   data _~_ : ∀ {A : Set₁} {i j : I} → Free Σ A i j → Free Σ A i j → Set₂ where
-    ~refl  : ∀ {A i j} {c : Free Σ A i j} → Continuation ~ c
-    ~sym   : ∀ {A i j} {c d : Free Σ A i j} → Continuation ~ d → d ~ c
-    ~trans : ∀ {A i j} {c d e : Free Σ A i j} → Continuation ~ d → d ~ e → Continuation ~ e
+    ~refl  : ∀ {A i j} {c : Free Σ A i j} → c ~ c
+    ~sym   : ∀ {A i j} {c d : Free Σ A i j} → c ~ d → d ~ c
+    ~trans : ∀ {A i j} {c d e : Free Σ A i j} → c ~ d → d ~ e → c ~ e
 
     -- C: kongruens med bind
     ~cong  : ∀ {B A : Set₁} {i j l} {m m' : Free Σ B i j}
@@ -53,7 +53,7 @@ _∪_ : ∀ {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)}
 
 ∪-model : ∀ {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)} ⦃ _ : Functor Σ ⦄
             (T₁ T₂ : Theory Σ) {C : I → I → Set₁}
-            {alg : ∀ {a j} → Σ Continuation a j → Continuation a j}
+            {alg : ∀ {a j} → Σ C a j → C a j}
         → Models T₁ alg → Models T₂ alg → Models (T₁ ∪ T₂) alg
 ∪-model T₁ T₂ m₁ m₂ e (inj₁ t) = m₁ e t
 ∪-model T₁ T₂ m₁ m₂ e (inj₂ t) = m₂ e t
@@ -63,7 +63,7 @@ T₁ ⊗⟨ Comm ⟩ T₂ = (T₁ ∪ T₂) ∪ Comm
 
 ⊗-model : ∀ {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)} ⦃ _ : Functor Σ ⦄
             (T₁ T₂ Comm : Theory Σ) {C : I → I → Set₁}
-            {alg : ∀ {a j} → Σ Continuation a j → Continuation a j}
+            {alg : ∀ {a j} → Σ C a j → C a j}
         → Models T₁ alg → Models T₂ alg → Models Comm alg
         → Models (T₁ ⊗⟨ Comm ⟩ T₂) alg
 ⊗-model T₁ T₂ Comm m₁ m₂ mc =

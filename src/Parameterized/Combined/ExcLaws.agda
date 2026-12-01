@@ -8,4 +8,4 @@ open import Parameterized.Combined.Algebra
 
 open CombinedAlgebra I A
 
-module E = ExcTheory StateFileSig⦃ fSg ⦄ lawfulSg D αD
+module ExcLawsTheory = ExcTheory StateFileSig ⦃ fSg ⦄ lawfulSg FileCarrier αD

@@ -1,9 +1,9 @@
 module Unparameterized.Combined.Algebra (S : Set) (A : Set₁) where
 
-open import Data.Unit  using (⊤; tt)
-open import Data.Maybe using (Maybe; just; nothing)
+open import Data.Unit    using (⊤; tt)
+open import Data.Maybe   using (Maybe)
 open import Data.Product using (_×_)
-open import Data.String using (String)
+open import Data.String  using (String)
 open import Relation.Binary.PropositionalEquality using (refl)
 
 open import Unparameterized.Core.Free
@@ -14,65 +14,70 @@ open import Unparameterized.Effects.Exception
 
 open Functor ⦃...⦄
 
--- Signature: state + file, both pure functors, no Opr
-Sg : Set₁ → Set₁
-Sg = StateOp S + FileOpS
+-- Signatur for state og fil (begge rene funktorer)
+StateFileSig : Set₁ → Set₁
+StateFileSig = StateOp S + FileOpS
 
-R : Set₁
-R = Maybe A × S
+ResultState : Set₁
+ResultState = Maybe A × S
 
-D : Set₁
-D = S → HFile R
+FileCarrier : Set₁
+FileCarrier = S → HFile ResultState
 
-αD : StateFileSigD → D
+αD : StateFileSig FileCarrier → FileCarrier
 αD (i₁ (get k))    = λ s → k s s
 αD (i₁ (put s' k)) = λ _ → k s'
-αD (i₂ f)          = λ s → algFile (fmap (λ (k : D) → k s) f)
+αD (i₂ f)          = λ s → algFile (fmap (λ (fn : FileCarrier) → fn s) f)
 
-lawfulSg : Lawful Sg
+lawfulSg : Lawful StateFileSig
 lawfulSg = lawful+ lawfulState lawfulFile
 
-module G = Gen StateFileSiglawfulSg D αD
+module G = Gen StateFileSig lawfulSg FileCarrier αD
 
 Full : Set₁ → Set₁
-Full = G.S              -- = Exc J + (StateOp S + FileOpS)
+Full = G.S
 
-C : Set₁
-C = G.C
+Continuation : Set₁
+Continuation = G.Continuation
 
-algD : Full Continuation → C
+algD : Full Continuation → Continuation
 algD = G.algE
 
 ----------------------------------------------------------------------
--- Operation shapes (placeholders in eq7-9 and tensor laws)
+-- Hjælpeoperationer og naturalitet til ligninger og tensor-love
 
-oGet : ∀ {K : Set₁} → (S → K) → StateFileSigK
-oGet Continuation = i₁ (get c)
+oGet : ∀ {K : Set₁} → (S → K) → StateFileSig K
+oGet k = i₁ (get k)
 
-oPut : S → ∀ {K : Set₁} → (⊤ → K) → StateFileSigK
-oPut s Continuation = i₁ (put s (c tt))
+oPut : S → ∀ {K : Set₁} → (⊤ → K) → StateFileSig K
+oPut s k = i₁ (put s (k tt))
 
-oFopen : String → ∀ {K : Set₁} → (⊤ → K) → StateFileSigK
-oFopen p Continuation = i₂ (fopen p (c tt))
+oFopen : String → ∀ {K : Set₁} → (⊤ → K) → StateFileSig K
+oFopen path k = i₂ (fopen path (k tt))
 
-oFread : ∀ {K : Set₁} → (String → K) → StateFileSigK
-oFread Continuation = i₂ (fread c)
+oFread : ∀ {K : Set₁} → (String → K) → StateFileSig K
+oFread k = i₂ (fread k)
 
-oFwrite : String → ∀ {K : Set₁} → (⊤ → K) → StateFileSigK
-oFwrite s Continuation = i₂ (fwrite s (c tt))
+oFwrite : String → ∀ {K : Set₁} → (⊤ → K) → StateFileSig K
+oFwrite content k = i₂ (fwrite content (k tt))
 
-oFclose : ∀ {K : Set₁} → (⊤ → K) → StateFileSigK
-oFclose Continuation = i₂ (fclose (c tt))
+oFclose : ∀ {K : Set₁} → (⊤ → K) → StateFileSig K
+oFclose k = i₂ (fclose (k tt))
 
 nGet : G.Natural S oGet
-nGet f Continuation = refl
+nGet fn k = refl
+
 nPut : ∀ s → G.Natural ⊤ (oPut s)
-nPut s f Continuation = refl
-nFopen : ∀ p → G.Natural ⊤ (oFopen p)
-nFopen p f Continuation = refl
+nPut s fn k = refl
+
+nFopen : ∀ path → G.Natural ⊤ (oFopen path)
+nFopen path fn k = refl
+
 nFread : G.Natural String oFread
-nFread f Continuation = refl
-nFwrite : ∀ s → G.Natural ⊤ (oFwrite s)
-nFwrite s f Continuation = refl
+nFread fn k = refl
+
+nFwrite : ∀ content → G.Natural ⊤ (oFwrite content)
+nFwrite content fn k = refl
+
 nFclose : G.Natural ⊤ oFclose
-nFclose f Continuation = refl
+nFclose fn k = refl

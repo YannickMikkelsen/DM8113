@@ -10,9 +10,9 @@ open import Unparameterized.Core.Lawful
 open Functor ⦃...⦄
 
 -- Gen er nu parametriseret over en vilkårlig funktor Σ (ikke Opr P Ar)
-module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ 
-          (L : Lawful Σ)
-          (D : Set₁) (αD : Σ D → D) where
+module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
+           (L : Lawful Σ)
+           (D : Set₁) (αD : Σ D → D) where
 
   open Lawful L
 
@@ -27,7 +27,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
   Continuation = D → D
 
   -- Exc-algebraen (uændret). Alt andet (i₂) sendes videre til αD.
-  algE : S Continuation → C
+  algE : S Continuation → Continuation
   algE (i₁ throw)         = λ hd → hd
   algE (i₁ (end j x))     = λ hd → j x
   algE (i₁ (catch p h k)) = λ hd → p (λ x → k x hd) (h hd)
@@ -44,21 +44,21 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
   eq1 X = (λ x → op (i₁ (catch (λ j → op (i₁ (end j x))) (pure hv) λ a → pure (kv a))))
           ≐ (λ x → pure (kv x))
 
-  eq1-ok : ∀ X → respects {C = C} algE (eq1 X)
+  eq1-ok : ∀ X → respects {C = Continuation} algE (eq1 X)
   eq1-ok X ρ t = refl
 
   eq2 : (X : Set) → Equation S ⊤ (CVar X)
   eq2 X = (λ x → op (i₁ (catch (λ j → op (i₁ throw)) (pure hv) λ a → pure (kv a))))
           ≐ (λ x → pure hv)
 
-  eq2-ok : ∀ X → respects {C = C} algE (eq2 X)
+  eq2-ok : ∀ X → respects {C = Continuation} algE (eq2 X)
   eq2-ok X ρ t = refl
 
   -- catch (λ _ → end i x) h k ≡ end i x    i ≠ j, dvs. j forekommer ikke i kroppen (her udtrykt ved λ _ → ...)
   eq-end-through : (X W : Set) → Equation S (J W × W) (CVar X)
   eq-end-through X W = (λ (i , x) → op (i₁ (catch (λ _ → op (i₁ (end i x))) (pure hv) λ a → pure (kv a)))) ≐ λ (i , x) → op (i₁ (end i x))
 
-  eq-end-through-ok : ∀ X W → respects {C = C} algE (eq-end-through X W)
+  eq-end-through-ok : ∀ X W → respects {C = Continuation} algE (eq-end-through X W)
   eq-end-through-ok X W ρ t = refl
 
 
@@ -66,11 +66,11 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
   -- Hjælpelemmaer
 
   -- fold gennem en Σ-operation (erstatter den gamle definitionelle udfoldning)
-  fold-op₂ : ∀ {R Z : Set₁} (g : Z → C) (f : R → Free S Z) (x : Σ (Free S R)) (hd : D)
+  fold-op₂ : ∀ {R Z : Set₁} (g : Z → Continuation) (f : R → Free S Z) (x : Σ (Free S R)) (hd : D)
            → fold g algE (op (i₂ x) >>= f) hd
            ≡ αD (fmap (λ a → fold g algE (a >>= f) hd) x)
   fold-op₂ g f x hd = cong αD
-    (trans (fmap-∘ (λ (m : C) → m hd) (fold g algE) (fmap (λ a → a >>= f) x))
+    (trans (fmap-∘ (λ (m : Continuation) → m hd) (fold g algE) (fmap (λ a → a >>= f) x))
            (fmap-∘ (λ b → fold g algE b hd) (λ a → a >>= f) x))
 
   -- En "operationsform" o : (B → K) → Σ K er pladsholderen for en vilkårlig
@@ -81,11 +81,11 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
 
   module Op (B : Set) (o : ∀ {K : Set₁} → (B → K) → Σ K) (nat : Natural B o) where
 
-    fold-o : ∀ {Z : Set₁} (g : Z → C) (c : B → Free S Z) (hd : D)
+    fold-o : ∀ {Z : Set₁} (g : Z → Continuation) (c : B → Free S Z) (hd : D)
            → fold g algE (op (i₂ (o c))) hd ≡ αD (o (λ b → fold g algE (c b) hd))
-    fold-o g Continuation hd =
-      cong αD (trans (cong (fmap (λ (m : C) → m hd)) (nat (fold g algE) c))
-                     (nat (λ (m : C) → m hd) (λ b → fold g algE (c b))))
+    fold-o g cont hd =
+      cong αD (trans (cong (fmap (λ (m : Continuation) → m hd)) (nat (fold g algE) cont))
+                     (nat (λ (m : Continuation) → m hd) (λ b → fold g algE (cont b))))
 
   ----------------------------------------------------------------------
   -- eq3 - eq6  (bind)
@@ -96,20 +96,20 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     eq4 = (λ{ (j , x , f) → (op (i₁ (end j x))) >>= f })
           ≐ (λ{ (j , x , f) → op (i₁ (end j x)) })
 
-    eq4-ok : respects {C = C} algE eq4
+    eq4-ok : respects {C = Continuation} algE eq4
     eq4-ok ρ (j , x , f) = refl
 
     eq5 : Equation S (Y → Free S V) V
     eq5 = (λ f → (op (i₁ throw)) >>= f) ≐ λ f → op (i₁ throw)
 
-    eq5-ok : respects {C = C} algE eq5
+    eq5-ok : respects {C = Continuation} algE eq5
     eq5-ok ρ f = refl
 
     eq6 : Equation S ((J X → Free S Y) × Free S Y × (X → Free S Y) × (Y → Free S V)) V
     eq6 = (λ{ (p , h , k , f) → op (i₁ (catch p h k)) >>= f })
           ≐ λ{ (p , h , k , f) → op (i₁ (catch (λ j → (p j) >>= f) (h >>= f) λ a → (k a) >>= f)) }
 
-    eq6-ok : respects {C = C} algE eq6
+    eq6-ok : respects {C = Continuation} algE eq6
     eq6-ok ρ (p , h , k , f) = refl
 
     -- NoPure/WF: np-op/wf-op er erstattet af "alle børn opfylder Q" via All
@@ -147,7 +147,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
           ≐ (λ{ (wft p _ , k) → p >>= λ { (lift x) → k x} })
 
     {-# TERMINATING #-}
-    np-bind : ∀ {R Z : Set₁} (g : Z → C) (f₁ f₂ : R → Free S Z) {q : Free S R}
+    np-bind : ∀ {R Z : Set₁} (g : Z → Continuation) (f₁ f₂ : R → Free S Z) {q : Free S R}
             → NoPure q → fold g algE (q >>= f₁) ≡ fold g algE (q >>= f₂)
     np-bind g f₁ f₂ np-throw = refl
     np-bind g f₁ f₂ (np-end j y) = refl
@@ -158,7 +158,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
                           (λ a → fold g algE (a >>= f₁) hd)
                           (λ a → fold g algE (a >>= f₂) hd)
                           x nx
-                          (λ a na → cong (λ (F : C) → F hd) (np-bind g f₁ f₂ na))))
+                          (λ a na → cong (λ (F : Continuation) → F hd) (np-bind g f₁ f₂ na))))
                (sym (fold-op₂ g f₂ x hd))))
     np-bind g f₁ f₂ (np-catch b h k nb nh nk) =
       cong₃ (λ B Hh K → λ hd → B (λ x → K x hd) (Hh hd))
@@ -168,7 +168,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
 
 
     {-# TERMINATING #-}
-    main : ∀ (ρ : Y → C) (k : X → Free S Y) {p : Free S (Lift (suc zero) X)} → WF p → ∀ hd
+    main : ∀ (ρ : Y → Continuation) (k : X → Free S Y) {p : Free S (Lift (suc zero) X)} → WF p → ∀ hd
          → fold ρ algE (p >>= λ { (lift x) → op (i₁ (end (λ a → fold ρ algE (k a) hd) x)) }) hd
            ≡ fold ρ algE (p >>= λ { (lift x) → k x }) hd
     main ρ k (wf-pure (lift y)) hd = refl
@@ -196,7 +196,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
             (funext (λ a → main ρ k (wk a) hd))
             (main ρ k wh hd)
 
-    eq3-ok : respects {C = C} algE eq3
+    eq3-ok : respects {C = Continuation} algE eq3
     eq3-ok ρ (wft p wf , k) = funext (λ hd → main ρ k wf hd)
 
   ----------------------------------------------------------------------
@@ -223,7 +223,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
                                               (pure hv)
                                               (λ a → pure (kv a))))))))
 
-    eq7-ok : respects {C = C} algE eq7
+    eq7-ok : respects {C = Continuation} algE eq7
     eq7-ok ρ tt = funext (λ hd →
       trans (fold-o ρ (λ b → pure (mv (λ x → ρ (kv x) hd) b)) (ρ hv hd))
             (sym (fold-o ρ (λ b → op (i₁ (catch {A = X}
@@ -235,7 +235,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     eq8 : Equation S (B → Free S V) V
     eq8 = (λ f → (op (i₁ throw)) >>= λ (_ : Y) → op (i₂ (o f))) ≐ λ f → op (i₁ throw)
 
-    eq8-ok : respects {C = C} algE eq8
+    eq8-ok : respects {C = Continuation} algE eq8
     eq8-ok ρ f = refl
 
     -- end j x >>= (λ _ → o f) ≡ end j x
@@ -243,7 +243,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     eq9 = (λ{ (j , x , f) → (op (i₁ (end j x))) >>= λ (_ : Y) → op (i₂ (o f)) })
           ≐ (λ{ (j , x , f) → op (i₁ (end j x)) })
 
-    eq9-ok : respects {C = C} algE eq9
+    eq9-ok : respects {C = Continuation} algE eq9
     eq9-ok ρ (j , x , f) = refl
 
   ----------------------------------------------------------------------
@@ -267,7 +267,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     eqComm = (λ _ → op (i₂ (o₁ (λ a₁ → op (i₂ (o₂ (λ a₂ → pure (kk a₁ a₂))))))))
              ≐ (λ _ → op (i₂ (o₂ (λ a₂ → op (i₂ (o₁ (λ a₁ → pure (kk a₁ a₂))))))))
 
-    eqComm-ok : respects {C = C} algE eqComm
+    eqComm-ok : respects {C = Continuation} algE eqComm
     eqComm-ok ρ tt = funext (λ hd →
       trans (fold-o₁ ρ (λ a₁ → op (i₂ (o₂ (λ a₂ → pure (kk a₁ a₂))))) hd)
       (trans (cong (λ u → αD (o₁ u))

@@ -1,8 +1,8 @@
 module Unparameterized.Combined.ExcLaws (S : Set) (A : Set₁) where
 
-open import Data.Unit   using (⊤)
 open import Data.String using (String)
-open import Level     using (lift; lower)
+open import Level     using (lower)
+open import Data.Unit using (⊤)
 
 open import Unparameterized.Core.Free
 open import Unparameterized.Effects.State
@@ -17,13 +17,13 @@ open Functor ⦃...⦄
 
 module ExcLaws (X : Set) (Y V : Set₁) where
 
-  eq1-ok : respects {C = C} algD (G.eq1 X)
+  eq1-ok : respects {C = Continuation} algD (G.eq1 X)
   eq1-ok = G.eq1-ok X
 
-  eq2-ok : respects {C = C} algD (G.eq2 X)
+  eq2-ok : respects {C = Continuation} algD (G.eq2 X)
   eq2-ok = G.eq2-ok X
 
-  eq-end-through-ok : ∀ X W → respects {C = C} algD (G.eq-end-through X W)
+  eq-end-through-ok : ∀ X W → respects {C = Continuation} algD (G.eq-end-through X W)
   eq-end-through-ok = G.eq-end-through-ok
 
   -- eq3 (requires WF), eq4, eq5, eq6
@@ -66,7 +66,7 @@ data ExcAx : Theory Full where
   ax-throw-fclose : ∀ X Y V     → ExcAx (ExcLaws.IFclose.eq8 X Y V)
   ax-end-fclose   : ∀ X Y V     → ExcAx (ExcLaws.IFclose.eq9 X Y V)
 
-excModel : Models ExcAx {C = C} algD
+excModel : Models ExcAx {C = Continuation} algD
 excModel _ (ax-catch-end X)          = λ ρ t → G.eq1-ok X ρ (lower t)
 excModel _ (ax-catch-throw X)        = λ ρ t → G.eq2-ok X ρ (lower t)
 excModel _ (ax-end-through X W)      = G.eq-end-through-ok X W

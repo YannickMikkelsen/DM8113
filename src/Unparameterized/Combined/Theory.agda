@@ -15,11 +15,11 @@ open Functor ⦃...⦄
 StateFile : Theory Full
 StateFile = StateAx ⊗⟨ CommSF ⟩ FileAx
 
-stateFileModel : Models StateFile {C = C} algD
+stateFileModel : Models StateFile {C = Continuation} algD
 stateFileModel = ⊗-model StateAx FileAx CommSF stateModel fileModel commSFModel
 
 CombAx : Theory Full
 CombAx = ExcAx ∪ StateFile
 
-combModel : Models CombAx {C = C} algD
+combModel : Models CombAx {C = Continuation} algD
 combModel = ∪-model ExcAx StateFile excModel stateFileModel
