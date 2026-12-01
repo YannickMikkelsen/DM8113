@@ -11,8 +11,8 @@ open import Data.Product using (_×_; _,_)
 postulate
   funext : ∀ {a b} {A : Set a} {B : A → Set b} {f g : (x : A) → B x} → (∀ x → f x ≡ g x) → f ≡ g
 
-cong₃ : ∀ {a b c d} {A : Set a} {B : Set b} {C : Set c} {D : Set d}
-        (f : A → B → C → D) {x y : A} {u v : B} {s t : C}
+cong₃ : ∀ {a b Continuation d} {A : Set a} {B : Set b} {C : Set c} {D : Set d}
+        (f : A → B → Continuation → D) {x y : A} {u v : B} {s t : C}
       → x ≡ y → u ≡ v → s ≡ t → f x u s ≡ f y v t
 cong₃ f refl refl refl = refl
 
@@ -145,7 +145,7 @@ lhs (l ≐ r) = l
 rhs (l ≐ r) = r
 
 -- Definition 2.1
-respects : ∀ {lΓ : Level} {Σ : Set₁ → Set₁} {Γ : Set lΓ} {V C : Set₁} ⦃ _ : Functor Σ ⦄ → (Σ C → C) → Equation Σ Γ V → Set (suc zero ⊔ lΓ)
+respects : ∀ {lΓ : Level} {Σ : Set₁ → Set₁} {Γ : Set lΓ} {V Continuation : Set₁} ⦃ _ : Functor Σ ⦄ → (Σ Continuation → C) → Equation Σ Γ V → Set (suc zero ⊔ lΓ)
 respects {V = V} {C = C} alg eq =
   ∀ (ρ : V → C) t → fold ρ alg (lhs eq t) ≡ fold ρ alg (rhs eq t)
 
@@ -208,8 +208,8 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
     data NoPure {R : Set₁} : Free S R → Set₁ where   -- sluter altid på end eller throw
       np-throw : NoPure (op (i₁ throw))
       np-end   : ∀ {W} (j : J W) (y : W) → NoPure (op (i₁ (end j y)))
-      np-op    : ∀ c (x : Ar c → Free S R) → (∀ a → NoPure (x a))
-               → NoPure (op (i₂ (opr c x)))
+      np-op    : ∀ Continuation (x : Ar Continuation → Free S R) → (∀ a → NoPure (x a))
+               → NoPure (op (i₂ (opr Continuation x)))
       np-catch : ∀ {W} (p : J W → Free S R) (h : Free S R) (k : W → Free S R)
                → (∀ j → NoPure (p j)) → NoPure h → (∀ a → NoPure (k a))
                → NoPure (op (i₁ (catch p h k)))
@@ -218,8 +218,8 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
       wf-pure  : ∀ y → WF (pure y)
       wf-throw : WF (op (i₁ throw))
       wf-end   : ∀ {W} (j : J W) (y : W) → WF (op (i₁ (end j y)))
-      wf-op    : ∀ c (x : Ar c → Free S R) → (∀ a → WF (x a))
-               → WF (op (i₂ (opr c x)))
+      wf-op    : ∀ Continuation (x : Ar Continuation → Free S R) → (∀ a → WF (x a))
+               → WF (op (i₂ (opr Continuation x)))
       wf-catch : ∀ {W} (p : J W → Free S R) (h : Free S R) (k : W → Free S R)
                → (∀ j → NoPure (p j)) → WF h → (∀ a → WF (k a))
                → WF (op (i₁ (catch p h k)))
@@ -244,8 +244,8 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
             → NoPure q → fold g algH (q >>= f₁) ≡ fold g algH (q >>= f₂)
     np-bind g f₁ f₂ np-throw = refl
     np-bind g f₁ f₂ (np-end j y) = refl
-    np-bind g f₁ f₂ (np-op c x ih) =
-      cong (λ F → λ hd → op (opr c (λ b → F b hd)))
+    np-bind g f₁ f₂ (np-op Continuation x ih) =
+      cong (λ F → λ hd → op (opr Continuation (λ b → F b hd)))
            (funext (λ b → np-bind g f₁ f₂ (ih b)))
     np-bind g f₁ f₂ (np-catch b h k nb nh nk) =
       cong₃ (λ B Hh K → λ hd → B (λ x → K x hd) (Hh hd))
@@ -259,7 +259,7 @@ module Eqs (P : Set) (Ar : P → Set) (A : Set₁) where
     main ρ k (wf-pure (lift y)) hd = refl
     main ρ k wf-throw          hd = refl
     main ρ k (wf-end j y)      hd = refl
-    main ρ k (wf-op c x ih)    hd = cong (λ F → op (opr c F)) (funext (λ b → main ρ k (ih b) hd))
+    main ρ k (wf-op Continuation x ih)    hd = cong (λ F → op (opr Continuation F)) (funext (λ b → main ρ k (ih b) hd))
     main ρ k (wf-catch b h' k'' nb wh wk) hd =
       cong₃ (λ B Jv Hv → B Jv Hv)
             (funext (λ j → np-bind ρ

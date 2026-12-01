@@ -26,8 +26,8 @@ fmap-∘St g f (put s k) = refl
 
 all-congSt : ∀ {S : Set} {X Y : Set₁} (Q : X → Set₁) (h₁ h₂ : X → Y) (x : StateOp S X)
            → AllSt Q x → (∀ a → Q a → h₁ a ≡ h₂ a) → fmap h₁ x ≡ fmap h₂ x
-all-congSt Q h₁ h₂ (get k)   a c = cong get (funext (λ s → c (k s) (a s)))
-all-congSt Q h₁ h₂ (put s k) a c = cong (put s) (c k a)
+all-congSt Q h₁ h₂ (get k)   a Continuation = cong get (funext (λ s → Continuation (k s) (a s)))
+all-congSt Q h₁ h₂ (put s k) a Continuation = cong (put s) (c k a)
 
 lawfulState : ∀ {S : Set} → Lawful (StateOp S)
 lawfulState = record { All = AllSt ; fmap-∘ = fmap-∘St ; all-cong = all-congSt }

@@ -1,0 +1,72 @@
+module Parameterized.Combined.Algebra where
+
+open import Data.Maybe         using (Maybe; just; nothing)
+open import Data.String        using (String)
+open import Data.Product       using (_×_; _,_)
+open import Relation.Binary.PropositionalEquality using (_≡_)
+
+open import Parameterized.Core.IndexedFree
+open import Parameterized.Core.Lawful
+open import Parameterized.Effects.State
+open import Parameterized.Effects.File
+open import Parameterized.Effects.Exception
+
+record ⊤₁ : Set₁ where
+  constructor tt₁
+
+record ProjInjIndep {I A B : Set} (proj-a : I → A) (inj-b : I → B → I) : Set where
+  field proj-inj : ∀ i v → proj-a (inj-b i v) ≡ proj-a i
+
+record InjInjComm {I A B : Set} (inj-a : I → A → I) (inj-b : I → B → I) : Set where
+  field inj-comm : ∀ i w v → inj-a (inj-b i v) w ≡ inj-b (inj-a i w) v
+
+module CombinedAlgebra (I : Set) (A : Set₁) where
+
+  StateFileSig : (I → I → Set₁) → (I → I → Set₁)
+  StateFileSig = StateOp {I} + FileOpS {I}
+
+  fSg : Functor StateFileSig
+  fSg = Functor+ ⦃ fState ⦄ ⦃ fFile ⦄
+
+  lawfulSg : Lawful StateFileSig ⦃ fSg ⦄
+  lawfulSg = lawful+ ⦃ fState ⦄ ⦃ fFile ⦄ lawfulState lawfulFile
+
+  ResultState : Set₁
+  ResultState = Maybe A × I
+
+  FileCarrier : I → Set₁
+  FileCarrier _ = String → ResultState × String
+
+  αD : ∀ {a j} → StateFileSig (λ i _ → FileCarrier i) a j → FileCarrier a
+  αD {a} (i₁ (look proj k)) = k (proj a)
+  αD (i₁ (set inj val k))   = k
+  αD {a} {j} (i₂ f)        = algFile {I} {ResultState} {a} {j} f
+
+  module G = Gen StateFileSig ⦃ fSg ⦄ lawfulSg FileCarrier αD
+
+  Full : (I → I → Set₁) → (I → I → Set₁)
+  Full = G.S
+
+  fFull : Functor Full
+  fFull = Functor+ ⦃ fExc ⦄ ⦃ fSg ⦄
+
+  Continuation : I → I → Set₁
+  Continuation = G.C
+
+  algD : ∀ {a j} → Full Continuation a j → Continuation a j
+  algD = G.algE
+
+  foldWithGen : ∀ {B : Set₁} {j : I} → (B → Continuation j j) → ∀ {i} → Free Full B i j → Continuation i j
+  foldWithGen {j = j} gen p = fold {Σ = Full} {C = Continuation} ⦃ fFull ⦄ {j = j} gen algD p
+
+  ClosedProg : I → I → Set₁
+  ClosedProg j x = Free Full ⊥₁ x j
+
+  ClosedProgFromAny : I → Set₁
+  ClosedProgFromAny j = (x : I) → ClosedProg j x
+
+  genD : ∀ {j} → A → Continuation j j
+  genD {j} x = λ hd m → (just x , j) , m
+
+  runD : ∀ {i j} → Free Full A i j → FileCarrier i
+  runD {j = j} t = fold {C = Continuation} ⦃ fFull ⦄ {j = j} (genD {j = j}) algD t (λ s m → (nothing , s) , m)

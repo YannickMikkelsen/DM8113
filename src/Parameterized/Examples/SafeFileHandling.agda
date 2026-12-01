@@ -8,8 +8,9 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Data.Bool using (Bool; true; false)
 open import Parameterized.Core.IndexedFree
 open import Parameterized.Effects.File
-open import Parameterized.Examples.StateFileAlgebra
-open import Parameterized.Examples.StateFileTheory
+open import Parameterized.Combined.Algebra
+open import Parameterized.Combined.FileLaws
+import Parameterized.Combined.Theory
 open import Parameterized.Core.EquationalTheory
 open import Parameterized.Effects.State
 
@@ -27,9 +28,9 @@ injC : InjF I′ Closed I′
 injC _ SClosed = Closed
 
 open FileAlg I′ ⊤₁
-open CombinedTheory I′ ⊤₁
+open FileLaws I′ ⊤₁
+open Parameterized.Combined.Theory I′ ⊤₁
 open EquivalentComputations ⦃ fFull ⦄ CombAx
-
 
 _>>==_ : ∀ {A B : Set₁} {i j k} → Free Full A i j → (A → Free Full B j k) → Free Full B i k
 _>>==_ = _>>=_ ⦃ fFull ⦄

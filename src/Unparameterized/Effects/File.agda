@@ -47,10 +47,10 @@ fmap-∘File g f (fclose k)   = refl
 
 all-congFile : ∀ {X Y : Set₁} (Q : X → Set₁) (h₁ h₂ : X → Y) (x : FileOpS X)
              → AllFile Q x → (∀ a → Q a → h₁ a ≡ h₂ a) → fmap h₁ x ≡ fmap h₂ x
-all-congFile Q h₁ h₂ (fopen p k)  a c = cong (fopen p) (c k a)
-all-congFile Q h₁ h₂ (fread k)    a c = cong fread (funext (λ s → c (k s) (a s)))
-all-congFile Q h₁ h₂ (fwrite s k) a c = cong (fwrite s) (c k a)
-all-congFile Q h₁ h₂ (fclose k)   a c = cong fclose (c k a)
+all-congFile Q h₁ h₂ (fopen p k)  a Continuation = cong (fopen p) (c k a)
+all-congFile Q h₁ h₂ (fread k)    a Continuation = cong fread (funext (λ s → Continuation (k s) (a s)))
+all-congFile Q h₁ h₂ (fwrite s k) a Continuation = cong (fwrite s) (c k a)
+all-congFile Q h₁ h₂ (fclose k)   a Continuation = cong fclose (c k a)
 
 lawfulFile : Lawful FileOpS
 lawfulFile = record { All = AllFile ; fmap-∘ = fmap-∘File ; all-cong = all-congFile }

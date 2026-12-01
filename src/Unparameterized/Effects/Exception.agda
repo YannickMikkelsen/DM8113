@@ -23,11 +23,11 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
   S = Exc J + Σ
 
   -- bærertypen: "kør med en given handler-fortsættelse hd"
-  C : Set₁
-  C = D → D
+  Continuation : Set₁
+  Continuation = D → D
 
   -- Exc-algebraen (uændret). Alt andet (i₂) sendes videre til αD.
-  algE : S C → C
+  algE : S Continuation → C
   algE (i₁ throw)         = λ hd → hd
   algE (i₁ (end j x))     = λ hd → j x
   algE (i₁ (catch p h k)) = λ hd → p (λ x → k x hd) (h hd)
@@ -83,7 +83,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
 
     fold-o : ∀ {Z : Set₁} (g : Z → C) (c : B → Free S Z) (hd : D)
            → fold g algE (op (i₂ (o c))) hd ≡ αD (o (λ b → fold g algE (c b) hd))
-    fold-o g c hd =
+    fold-o g Continuation hd =
       cong αD (trans (cong (fmap (λ (m : C) → m hd)) (nat (fold g algE) c))
                      (nat (λ (m : C) → m hd) (λ b → fold g algE (c b))))
 

@@ -41,5 +41,5 @@ lawful+ {F} {G} ⦃ fF ⦄ ⦃ fG ⦄ lF lG = record
     all-cong+ : ∀ {X Y : Set₁} (Q : X → Set₁) (h₁ h₂ : X → Y) (x : (F + G) X)
               → All+ Q x → (∀ a → Q a → h₁ a ≡ h₂ a)
               → fmap h₁ x ≡ fmap h₂ x
-    all-cong+ Q h₁ h₂ (i₁ x) a c = cong i₁ (LF.all-cong Q h₁ h₂ x a c)
-    all-cong+ Q h₁ h₂ (i₂ y) a c = cong i₂ (LG.all-cong Q h₁ h₂ y a c)
+    all-cong+ Q h₁ h₂ (i₁ x) a Continuation = cong i₁ (LF.all-cong Q h₁ h₂ x a c)
+    all-cong+ Q h₁ h₂ (i₂ y) a Continuation = cong i₂ (LG.all-cong Q h₁ h₂ y a c)
