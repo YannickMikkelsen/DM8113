@@ -8,16 +8,52 @@ open import Parameterized.Combined.FileLaws I A
 open import Parameterized.Combined.TensorLaws I A
 open import Parameterized.Combined.ExcLaws I A
 
+open import Data.Sum using (_⊎_; inj₁; inj₂)
+
+
 open CombinedAlgebra I A
+open InterTheory I A
+
+variable
+  Σ  : (I → I → Set₁) → (I → I → Set₁)
+  C  : I → I → Set₁
+
+
+-- Forening: Enten en lov i T₁ eller T₂
+_∪_ : Theory Σ → Theory Σ → Theory Σ
+(T₁ ∪ T₂) e = T₁ e ⊎ T₂ e
+
+∪-model : ⦃ _ : Functor Σ ⦄ (T₁ T₂ : Theory Σ) 
+        {alg : ∀ {a j} → Σ C a j → C a j}
+        → Models T₁ alg 
+        → Models T₂ alg 
+        → Models (T₁ ∪ T₂) alg
+∪-model T₁ T₂ m₁ m₂ e (inj₁ t) = m₁ e t
+∪-model T₁ T₂ m₁ m₂ e (inj₂ t) = m₂ e t
+
+
+UnionWith : Theory Σ → Theory Σ → Theory Σ → Theory Σ
+UnionWith T₁ T₂ Comm = (T₁ ∪ T₂) ∪ Comm
+
+UnionWith-model : ⦃ _ : Functor Σ ⦄ (T₁ T₂ Comm : Theory Σ)
+          {alg : ∀ {a j} → Σ C a j → C a j}
+        → Models T₁ alg → Models T₂ alg → Models Comm alg
+        → Models (UnionWith T₁ T₂ Comm) alg
+UnionWith-model T₁ T₂ Comm m₁ m₂ mc =
+  ∪-model (T₁ ∪ T₂) Comm (∪-model T₁ T₂ m₁ m₂) mc
 
 StateFile : Theory Full
-StateFile = StateAx ⊗⟨ CommSF ⟩ FileAx
+StateFile = UnionWith StateAx FileAx CommSF
 
 stateFileModel : Models {Σ = Full} ⦃ fFull ⦄ StateFile {C = Continuation} algD
-stateFileModel = ⊗-model ⦃ fFull ⦄ StateAx FileAx CommSF stateModel fileModel commSFModel
+stateFileModel = UnionWith-model ⦃ fFull ⦄ StateAx FileAx CommSF stateModel fileModel commSFModel
 
 CombAx : Theory Full
-CombAx = ExcLawsTheory.ExcAx ∪ StateFile
+CombAx = (ExcLawsTheory.ExcAx ∪ StateFile) ∪ InterAx
 
-combModel : Models {Σ = Full} ⦃ fFull ⦄ CombAx {C = Continuation} algD
-combModel = ∪-model ⦃ fFull ⦄ ExcLawsTheory.ExcAx StateFile ExcLawsTheory.excModel stateFileModel
+-- combModel : Models {Σ = Full} ⦃ fFull ⦄ CombAx {C = Continuation} algD
+-- combModel =
+--   ∪-model ⦃ fFull ⦄ (ExcLawsTheory.ExcAx ∪ StateFile) InterAx
+--     (∪-model ⦃ fFull ⦄ ExcLawsTheory.ExcAx StateFile ExcLawsTheory.excModel stateFileModel)
+--     interModel
+

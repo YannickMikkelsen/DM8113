@@ -484,3 +484,6 @@ module Gen {I : Set}
       (trans (cong (λ u → αD (o₂' {Dc} {j} u))
                    (funext (λ a₂ → sym (O₁'.fold-o gen (λ a₁ → kt a₁ a₂) hd))))
              (sym (O₂'.fold-o gen (λ a₂ → op (i₂ (o₁' (λ a₁ → kt a₁ a₂)))) hd))))))
+
+
+
