@@ -45,7 +45,7 @@ data ⊥₁ : Set₁ where
 module Gen {I : Set}
            (Σ : (I → I → Set₁) → (I → I → Set₁)) ⦃ fΣ : Functor Σ ⦄
            (L : Lawful Σ)
-           (D : I → Set₁)                         -- ingen j₀, ingen slutindeks, sidste step efter C i j, derfor behøver vi ikke et j, da vi har foldet træet ud og kun skal bruge D i
+           (D : I → Set₁)                        
            (αD : ∀ {a j} → Σ (λ i _ → D i) a j → D a) where
 
   open Lawful L
@@ -57,12 +57,15 @@ module Gen {I : Set}
   Dc : I → I → Set₁
   Dc i _ = D i
 
+  -- Jump function
   J : I → Set → Set₁
   J k X = X → D k                                 -- uafhængig af j
 
+  -- Combined Signature
   S : (I → I → Set₁) → (I → I → Set₁)
   S = Exc J + Σ
 
+  -- The Carrier Algebra
   C : I → I → Set₁
   C i j = ((s : I) → D s) → D i
 

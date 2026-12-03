@@ -30,7 +30,8 @@ instance
 -- Gen er nu parametriseret over en vilkårlig funktor Σ
 module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
            (L : Lawful Σ)
-           (D : Set₁) (αD : Σ D → D) where
+           (D : Set₁) 
+           (αD : Σ D → D) where
 
   open Lawful L
 
