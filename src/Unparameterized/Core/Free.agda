@@ -35,11 +35,11 @@ data _+_ (F G : Set₁ → Set₁) (K : Set₁) : Set₁ where
   i₁ : F K → (F + G) K
   i₂ : G K → (F + G) K
 
-instance
-  f+ : ∀ {F G} ⦃ _ : Functor F ⦄ ⦃ _ : Functor G ⦄ → Functor (F + G)
-  f+ = record { fmap = λ where
-    f (i₁ x) → i₁ (fmap f x)
-    f (i₂ y) → i₂ (fmap f y) }
+-- instance
+--   f+ : ∀ {F G} ⦃ _ : Functor F ⦄ ⦃ _ : Functor G ⦄ → Functor (F + G)
+--   f+ = record { fmap = λ where
+--     f (i₁ x) → i₁ (fmap f x)
+--     f (i₂ y) → i₂ (fmap f y) }
 
 infix 4 _≐_
 data Equation {lΓ : Level} (Σ : Set₁ → Set₁) (Γ : Set lΓ) (V : Set₁) : Set (suc zero ⊔ lΓ) where

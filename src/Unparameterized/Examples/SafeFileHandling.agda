@@ -72,11 +72,7 @@ prog-one-write =
       (op (i₂ (i₂ (fclose (pure tt₁))))))))))))
 
 equiv-writes : prog-two-writes ~ prog-one-write
-equiv-writes =
-  ~cong {m = op (i₂ (i₂ (fopen "f" (pure tt₁))))}
-        ~refl
-        (λ _ →
-          ~cong {k = λ _ → op (i₂ (i₂ (fclose (pure tt₁))))}
-                (~eq (inj₁ (inj₂ (inj₁ (inj₂ ax-write-write))))
-                     (lift ("Goodmorning" , "hello")))
-                (λ _ → ~refl))
+equiv-writes = ~cong {m = op (i₂ (i₂ (fopen "f" (pure tt₁))))} ~refl
+        (λ _ → ~cong {k = λ _ → op (i₂ (i₂ (fclose (pure tt₁))))} 
+        (~eq (inj₁ (inj₂ (inj₁ (inj₂ ax-write-write))))
+          (lift ("Goodmorning" , "hello"))) (λ _ → ~refl))

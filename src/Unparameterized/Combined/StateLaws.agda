@@ -19,51 +19,51 @@ data StateVars : Set₁ where
   pairVal  : S → S → StateVars
 
 -- State-ligninger
-eqGQ : Equation Full ⊤ StateVars
-eqGQ = (λ _ → op (i₂ (i₁ (get (λ _ → pure unitVal))))) ≐ (λ _ → pure unitVal)
+eqQetQuit : Equation Full ⊤ StateVars
+eqQetQuit = (λ _ → op (i₂ (i₁ (get (λ _ → pure unitVal))))) ≐ (λ _ → pure unitVal)
 
-eqPG : Equation Full S StateVars
-eqPG = (λ s → op (i₂ (i₁ (put s (op (i₂ (i₁ (get (λ s' → pure (stateVal s'))))))))))
+eqPutGet : Equation Full S StateVars
+eqPutGet = (λ s → op (i₂ (i₁ (put s (op (i₂ (i₁ (get (λ s' → pure (stateVal s'))))))))))
        ≐ (λ s → op (i₂ (i₁ (put s (pure (stateVal s))))))
 
-eqGP : Equation Full ⊤ StateVars
-eqGP = (λ _ → op (i₂ (i₁ (get (λ s → op (i₂ (i₁ (put s (pure unitVal))))))))) ≐ (λ _ → pure unitVal)
+eqGetPut : Equation Full ⊤ StateVars
+eqGetPut = (λ _ → op (i₂ (i₁ (get (λ s → op (i₂ (i₁ (put s (pure unitVal))))))))) ≐ (λ _ → pure unitVal)
 
-eqGG : Equation Full ⊤ StateVars
-eqGG = (λ _ → op (i₂ (i₁ (get (λ s → op (i₂ (i₁ (get (λ s' → pure (pairVal s s'))))))))))
+eqGetGet : Equation Full ⊤ StateVars
+eqGetGet = (λ _ → op (i₂ (i₁ (get (λ s → op (i₂ (i₁ (get (λ s' → pure (pairVal s s'))))))))))
        ≐ (λ _ → op (i₂ (i₁ (get (λ s → pure (pairVal s s))))))
 
-eqPP : Equation Full (S × S) StateVars
-eqPP = (λ{ (s1 , s2) → op (i₂ (i₁ (put s1 (op (i₂ (i₁ (put s2 (pure unitVal)))))))) })
+eqPutPut : Equation Full (S × S) StateVars
+eqPutPut = (λ{ (s1 , s2) → op (i₂ (i₁ (put s1 (op (i₂ (i₁ (put s2 (pure unitVal)))))))) })
        ≐ (λ{ (_ , s2) → op (i₂ (i₁ (put s2 (pure unitVal)))) })
 
 -- Soundness-beviser for state-ligninger
-eqGQ-ok : respects {C = Continuation} algD eqGQ
-eqGQ-ok ρ tt = refl
+eqQetQuit-ok : respects {C = Continuation} algD eqQetQuit
+eqQetQuit-ok ρ tt = refl
 
-eqPG-ok : respects {C = Continuation} algD eqPG
-eqPG-ok ρ s = refl
+eqPutGet-ok : respects {C = Continuation} algD eqPutGet
+eqPutGet-ok ρ s = refl
 
-eqGP-ok : respects {C = Continuation} algD eqGP
-eqGP-ok ρ tt = refl
+eqGetPut-ok : respects {C = Continuation} algD eqGetPut
+eqGetPut-ok ρ tt = refl
 
-eqGG-ok : respects {C = Continuation} algD eqGG
-eqGG-ok ρ tt = refl
+eqGetGet-ok : respects {C = Continuation} algD eqGetGet
+eqGetGet-ok ρ tt = refl
 
-eqPP-ok : respects {C = Continuation} algD eqPP
-eqPP-ok ρ (s1 , s2) = refl
+eqPutPut-ok : respects {C = Continuation} algD eqPutPut
+eqPutPut-ok ρ (s1 , s2) = refl
 
 -- State-teori og modelbevis
 data StateAx : Theory Full where
-  ax-gq : StateAx (liftΓ eqGQ)
-  ax-pg : StateAx (liftΓ eqPG)
-  ax-gp : StateAx (liftΓ eqGP)
-  ax-gg : StateAx (liftΓ eqGG)
-  ax-pp : StateAx (liftΓ eqPP)
+  ax-gq : StateAx (liftΓ eqQetQuit)
+  ax-pg : StateAx (liftΓ eqPutGet)
+  ax-gp : StateAx (liftΓ eqGetPut)
+  ax-gg : StateAx (liftΓ eqGetGet)
+  ax-pp : StateAx (liftΓ eqPutPut)
 
 stateModel : Models StateAx {C = Continuation} algD
-stateModel _ ax-gq = λ ρ t → eqGQ-ok ρ (lower t)
-stateModel _ ax-pg = λ ρ t → eqPG-ok ρ (lower t)
-stateModel _ ax-gp = λ ρ t → eqGP-ok ρ (lower t)
-stateModel _ ax-gg = λ ρ t → eqGG-ok ρ (lower t)
-stateModel _ ax-pp = λ ρ t → eqPP-ok ρ (lower t)
+stateModel _ ax-gq = λ ρ t → eqQetQuit-ok ρ (lower t)
+stateModel _ ax-pg = λ ρ t → eqPutGet-ok ρ (lower t)
+stateModel _ ax-gp = λ ρ t → eqGetPut-ok ρ (lower t)
+stateModel _ ax-gg = λ ρ t → eqGetGet-ok ρ (lower t)
+stateModel _ ax-pp = λ ρ t → eqPutPut-ok ρ (lower t)
