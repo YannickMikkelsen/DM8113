@@ -93,3 +93,63 @@ excModel _ (ax-end-fwrite X Y V s)   = ExcLaws.IFwrite.end-op-ok X Y V s
 excModel _ (ax-catch-fclose X Y V)   = λ ρ t → ExcLaws.IFclose.catch-op-ok X Y V ρ (lower t)
 excModel _ (ax-throw-fclose X Y V)   = ExcLaws.IFclose.throw-op-ok X Y V
 excModel _ (ax-end-fclose X Y V)     = ExcLaws.IFclose.end-op-ok X Y V
+
+
+
+-- module InterTheory (X : Set) (Y V : Set₁) where
+
+--   private
+--     module L = ExcLaws X Y V
+--   data InterAx : ∀ {Γ V} → Equation Full Γ V → Set₂ where
+
+module InterTheory where
+
+  data InterAx : Theory Full where
+    ax-catch-get    : ∀ X Y V     → InterAx (liftΓ (ExcLaws.IGet.catch-op X Y V))
+    ax-throw-get    : ∀ X Y V     → InterAx (ExcLaws.IGet.throw-op X Y V)
+    ax-end-get      : ∀ X Y V     → InterAx (ExcLaws.IGet.end-op X Y V)
+
+    ax-catch-put    : ∀ X Y V s   → InterAx (liftΓ (ExcLaws.IPut.catch-op X Y V s))
+    ax-throw-put    : ∀ X Y V s   → InterAx (ExcLaws.IPut.throw-op X Y V s)
+    ax-end-put      : ∀ X Y V s   → InterAx (ExcLaws.IPut.end-op X Y V s)
+
+    ax-catch-fopen  : ∀ X Y V p   → InterAx (liftΓ (ExcLaws.IFopen.catch-op X Y V p))
+    ax-throw-fopen  : ∀ X Y V p   → InterAx (ExcLaws.IFopen.throw-op X Y V p)
+    ax-end-fopen    : ∀ X Y V p   → InterAx (ExcLaws.IFopen.end-op X Y V p)
+
+    ax-catch-fread  : ∀ X Y V     → InterAx (liftΓ (ExcLaws.IFread.catch-op X Y V))
+    ax-throw-fread  : ∀ X Y V     → InterAx (ExcLaws.IFread.throw-op X Y V)
+    ax-end-fread    : ∀ X Y V     → InterAx (ExcLaws.IFread.end-op X Y V)
+
+    ax-catch-fwrite : ∀ X Y V s   → InterAx (liftΓ (ExcLaws.IFwrite.catch-op X Y V s))
+    ax-throw-fwrite : ∀ X Y V s   → InterAx (ExcLaws.IFwrite.throw-op X Y V s)
+    ax-end-fwrite   : ∀ X Y V s   → InterAx (ExcLaws.IFwrite.end-op X Y V s)
+
+    ax-catch-fclose : ∀ X Y V     → InterAx (liftΓ (ExcLaws.IFclose.catch-op X Y V))
+    ax-throw-fclose : ∀ X Y V     → InterAx (ExcLaws.IFclose.throw-op X Y V)
+    ax-end-fclose   : ∀ X Y V     → InterAx (ExcLaws.IFclose.end-op X Y V)
+
+  interModel : Models InterAx {C = Continuation} algD
+  interModel _ (ax-catch-get X Y V)      = λ ρ t → ExcLaws.IGet.catch-op-ok X Y V ρ (lower t)
+  interModel _ (ax-throw-get X Y V)      = ExcLaws.IGet.throw-op-ok X Y V
+  interModel _ (ax-end-get X Y V)        = ExcLaws.IGet.end-op-ok X Y V
+
+  interModel _ (ax-catch-put X Y V s)    = λ ρ t → ExcLaws.IPut.catch-op-ok X Y V s ρ (lower t)
+  interModel _ (ax-throw-put X Y V s)    = ExcLaws.IPut.throw-op-ok X Y V s
+  interModel _ (ax-end-put X Y V s)      = ExcLaws.IPut.end-op-ok X Y V s
+
+  interModel _ (ax-catch-fopen X Y V p)  = λ ρ t → ExcLaws.IFopen.catch-op-ok X Y V p ρ (lower t)
+  interModel _ (ax-throw-fopen X Y V p)  = ExcLaws.IFopen.throw-op-ok X Y V p
+  interModel _ (ax-end-fopen X Y V p)    = ExcLaws.IFopen.end-op-ok X Y V p
+
+  interModel _ (ax-catch-fread X Y V)    = λ ρ t → ExcLaws.IFread.catch-op-ok X Y V ρ (lower t)
+  interModel _ (ax-throw-fread X Y V)    = ExcLaws.IFread.throw-op-ok X Y V
+  interModel _ (ax-end-fread X Y V)      = ExcLaws.IFread.end-op-ok X Y V
+
+  interModel _ (ax-catch-fwrite X Y V s) = λ ρ t → ExcLaws.IFwrite.catch-op-ok X Y V s ρ (lower t)
+  interModel _ (ax-throw-fwrite X Y V s) = ExcLaws.IFwrite.throw-op-ok X Y V s
+  interModel _ (ax-end-fwrite X Y V s)   = ExcLaws.IFwrite.end-op-ok X Y V s
+
+  interModel _ (ax-catch-fclose X Y V)   = λ ρ t → ExcLaws.IFclose.catch-op-ok X Y V ρ (lower t)
+  interModel _ (ax-throw-fclose X Y V)   = ExcLaws.IFclose.throw-op-ok X Y V
+  interModel _ (ax-end-fclose X Y V)     = ExcLaws.IFclose.end-op-ok X Y V

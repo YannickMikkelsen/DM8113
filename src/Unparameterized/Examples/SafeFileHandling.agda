@@ -76,6 +76,6 @@ equiv-writes =
         ~refl
         (λ _ →
           ~cong {k = λ _ → op (i₂ (i₂ (fclose (pure tt₁))))}
-                (~eq (inj₂ (inj₁ (inj₂ ax-write-write)))
+                (~eq (inj₁ (inj₂ (inj₁ (inj₂ ax-write-write))))
                      (lift ("Goodmorning" , "hello")))
                 (λ _ → ~refl))

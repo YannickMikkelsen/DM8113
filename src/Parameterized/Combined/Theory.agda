@@ -2,6 +2,9 @@ module Parameterized.Combined.Theory (I : Set) (A : Set₁) where
 
 open import Parameterized.Core.IndexedFree
 open import Parameterized.Core.EquationalTheory
+open import Parameterized.Effects.State
+open import Parameterized.Effects.File
+open import Parameterized.Effects.Exception
 open import Parameterized.Combined.Algebra
 open import Parameterized.Combined.StateLaws I A
 open import Parameterized.Combined.FileLaws I A
@@ -10,9 +13,12 @@ open import Parameterized.Combined.ExcLaws I A
 
 open import Data.Sum using (_⊎_; inj₁; inj₂)
 
-
 open CombinedAlgebra I A
+open ExcTheory {I = I} StateFileSig ⦃ fSg ⦄ lawfulSg FileCarrier αD
 open InterTheory I A
+open Functor ⦃...⦄
+
+
 
 variable
   Σ  : (I → I → Set₁) → (I → I → Set₁)
@@ -49,11 +55,11 @@ stateFileModel : Models {Σ = Full} ⦃ fFull ⦄ StateFile {C = Continuation} a
 stateFileModel = UnionWith-model ⦃ fFull ⦄ StateAx FileAx CommSF stateModel fileModel commSFModel
 
 CombAx : Theory Full
-CombAx = (ExcLawsTheory.ExcAx ∪ StateFile) ∪ InterAx
+CombAx = (ExcAx ∪ StateFile) ∪ InterAx
 
--- combModel : Models {Σ = Full} ⦃ fFull ⦄ CombAx {C = Continuation} algD
--- combModel =
---   ∪-model ⦃ fFull ⦄ (ExcLawsTheory.ExcAx ∪ StateFile) InterAx
---     (∪-model ⦃ fFull ⦄ ExcLawsTheory.ExcAx StateFile ExcLawsTheory.excModel stateFileModel)
---     interModel
+combModel : Models {Σ = Full} ⦃ fFull ⦄ CombAx {C = Continuation} algD
+combModel =
+  ∪-model ⦃ fFull ⦄ (ExcAx ∪ StateFile) InterAx
+    (∪-model ⦃ fFull ⦄ ExcAx StateFile excModel stateFileModel)
+    interModel
 
