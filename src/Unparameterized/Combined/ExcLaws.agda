@@ -74,6 +74,7 @@ excModel _ (ax-catch-bind X Y V)     = G.Bind.catch-bind-ok X Y V
 excModel _ (ax-end-bind X Y V)       = G.Bind.end-bind-ok X Y V
 excModel _ (ax-throw-bind X Y V)     = G.Bind.throw-bind-ok X Y V
 excModel _ (ax-catch-distr X Y V)    = G.Bind.catch-distr-ok X Y V
+
 excModel _ (ax-catch-get X Y V)      = λ ρ t → ExcLaws.IGet.catch-op-ok X Y V ρ (lower t)
 excModel _ (ax-throw-get X Y V)      = ExcLaws.IGet.throw-op-ok X Y V
 excModel _ (ax-end-get X Y V)        = ExcLaws.IGet.end-op-ok X Y V

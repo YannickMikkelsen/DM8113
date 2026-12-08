@@ -39,24 +39,24 @@ module CombinedAlgebra (I : Set) (A : Set₁) where
   FileCarrier _ = String → ResultState × String
 
   αD : ∀ {a j} → StateFileSig (λ i _ → FileCarrier i) a j → FileCarrier a
-  αD {a} (i₁ (look proj k)) = k (proj a)
-  αD (i₁ (set inj val k))   = k
+  αD {a} (i₁ (get  proj k)) = k (proj a)
+  αD (i₁ (put  inj val k))   = k
   αD {a} {j} (i₂ f)        = algFile {I} {ResultState} {a} {j} f
 
   module G = Gen StateFileSig ⦃ fSg ⦄ lawfulSg FileCarrier αD
     
   module Interactions where
 
-    -- look: fortsættelsen starter i samme tilstand
+    -- get : fortsættelsen starter i samme tilstand
     module IGet {a : Set} (proj : ProjL I a) (i m j : I) (X : Set) =
       G.Inter a i i m j
-        (λ {K} {j'} c → i₁ (look proj c))
+        (λ {K} {j'} c → i₁ (get  proj c))
         (λ f c → refl) X
 
-    -- set: fortsættelsen starter i inj i₀ v
+    -- put : fortsættelsen starter i inj i₀ v
     module IPut {a : Set} (inj : InjL I a I) (v : a) (i m j : I) (X : Set) =
       G.Inter ⊤ i (inj i v) m j
-        (λ {K} {j'} c → i₁ (set inj v (c tt)))
+        (λ {K} {j'} c → i₁ (put  inj v (c tt)))
         (λ f c → refl) X
 
     -- fopen: kræver getOC i₀ ≡ Closed, fortsættelsen starter i injₒ i₀ SOpen

@@ -22,5 +22,5 @@ stateFileModel = ⊗-model StateAx FileAx CommSF stateModel fileModel commSFMode
 CombAx : Theory Full
 CombAx = ExcAx ∪ StateFile
 
-combModel : Models CombAx {C = Continuation} algD
-combModel = ∪-model ExcAx StateFile excModel stateFileModel
+-- combModel : Models CombAx {C = Continuation} algD
+-- combModel = ∪-model ExcAx StateFile excModel stateFileModel

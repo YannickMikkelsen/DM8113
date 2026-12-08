@@ -83,67 +83,9 @@ instance
        → Functor (Opr P Ar)
   fOpr = record { fmap = λ where f (opr p c) → opr p (λ b → f (c b)) }
 
--- Exc: J k A = et hop fra tilstand k med en A
-data Exc {I : Set}
-         (J : I → Set → Set₁)
-         (K : I → I → Set₁)
-         : I → I → Set₁ where
 
-  throw : ∀ {i j} → Exc J K i j
 
-  end   : ∀ {k j} {A : Set} → J k A → A → Exc J K k j
 
-  catch : ∀ {i j k} {A : Set}
-        → (J k A → K i j)
-        → ((s : I) → K s j)
-        → (A → K k j)
-        → Exc J K i j
-
-fmapExc : ∀ {I} {J : I → Set → Set₁} {X Y : I → I → Set₁} {j j'}
-        → (∀ {i} → X i j → Y i j')
-        → ∀ {i} → Exc J X i j → Exc J Y i j'
-fmapExc f throw         = throw
-fmapExc f (end l x)     = end l x
-fmapExc f (catch p h k) = catch (λ l → f (p l)) (λ s → f (h s)) (λ x → f (k x))
-
-instance
-  fExc : ∀ {I} {J : I → Set → Set₁} → Functor (Exc J)
-  fExc = record { fmap = fmapExc }
-
-------------------------------------------------------------------------
--- Algebra for Exc
-
--- hop til en fortsættelse, der starter i k, tager en A og slutter i j₀
-JΣ : ∀ {I} → ((I → I → Set₁) → (I → I → Set₁)) → Set₁ → I → I → Set → Set₁
-JΣ Σ R j₀ k A = A → Free Σ (Maybe R) k j₀
-
-T : ∀ {I} → (Σ : (I → I → Set₁) → (I → I → Set₁)) → Set₁ → I → I → Set₁
-T Σ A i j = Free Σ (Maybe A) i j
-
--- givet en handler, der kan køres fra enhver fejltilstand s og slutter i j,
--- får vi en beregning fra i til j
-H : ∀ {I} → (Σ : (I → I → Set₁) → (I → I → Set₁)) → Set₁ → I → I → Set₁
-H {I} Σ A i j = ((s : I) → T Σ A s j) → T Σ A i j
-
-genH : ∀ {I} {Σ : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁} {i : I}
-     → A → H Σ A i i
-genH x = λ hd → pure (just x)
-
-algH : ∀ {I} {Σ : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁} ⦃ _ : Functor Σ ⦄ {j₀ : I}
-     → ∀ {i} → (Exc (JΣ Σ A j₀) + Σ) (H Σ A) i j₀ → H Σ A i j₀
-algH {i = i} (i₁ throw) = λ hd → hd i
-algH (i₁ (end l x))     = λ hd → l x
-algH (i₁ (catch p h k)) = λ hd → p (λ x → k x hd) (λ s → h s hd)
-algH (i₂ x)             = λ hd → op (fmap (λ m → m hd) x)
-
--- den yderste throw bliver til abort
-hexc : ∀ {I} {Σ' : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁} ⦃ _ : Functor Σ' ⦄
-     → ∀ {i j} → Free (Exc (JΣ (Abort + Σ') A j) + (Abort + Σ')) A i j
-     → T (Abort + Σ') A i j
-hexc {Σ' = Σ'} {A = A} m =
-  fold {C = H (Abort + Σ') A} genH algH m (λ s → op (i₁ abort))
-
-------------------------------------------------------------------------
 -- Ligninger (Definition 2.1) -- kun med Free, ingen Term
 
 infix 4 _≐_

@@ -10,6 +10,7 @@ open import Parameterized.Core.IndexedFree
 open import Parameterized.Effects.File
 open import Parameterized.Combined.Algebra
 open import Parameterized.Combined.FileLaws
+open import Parameterized.Effects.Exception
 import Parameterized.Combined.Theory
 open import Parameterized.Core.EquationalTheory
 open import Parameterized.Effects.State
@@ -47,15 +48,7 @@ handler : (s : FileStatus) → Free Full ⊤₁ s Closed
 handler Open   = op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))
 handler Closed = pure tt₁
 
--- end j tt i kroppen
-program2 : Free Full ⊤₁ Closed Closed
-program2 =
-  op (i₂ (i₂ (fopen getStatus refl openFile "f"
-    (op (i₁ (catch {k = Open} {A = ⊤}
-       (λ j → op (i₂ (i₂ (fwrite getStatus refl "GoodMorning" (op (i₁ (end j tt)))))))
-       (handler)
-       (λ _ → op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁)))))))
-     >>== rest))))
+
 
 -- throw i kroppen: handleren skal lukke filen i Open
 program1 : Free Full ⊤₁ Closed Closed
@@ -65,6 +58,16 @@ program1 =
        (λ j → op (i₂ (i₂ (fwrite getStatus refl "GoodMorning" (op (i₁ throw))))))
        handler
        (λ _ → op (i₂ (i₂ (fclose (getStatus) refl closeFile (pure tt₁)))))))
+     >>== rest))))
+
+-- end j tt i kroppen
+program2 : Free Full ⊤₁ Closed Closed
+program2 =
+  op (i₂ (i₂ (fopen getStatus refl openFile "f"
+    (op (i₁ (catch {k = Open} {A = ⊤}
+       (λ j → op (i₂ (i₂ (fwrite getStatus refl "GoodMorning" (op (i₁ (end j tt)))))))
+       (handler)
+       (λ _ → op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁)))))))
      >>== rest))))
 
 -- Den lækkende handler kan IKKE skrives:
@@ -95,5 +98,5 @@ equiv-writes : prog-two-writes ~ prog-one-write
 equiv-writes =
   ~cong { m = op (i₂ (i₂ (fopen getStatus refl openFile "f" (pure tt₁))))} ~refl (λ _ →
     ~cong {k = λ _ → op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁))))}
-      (~eq (inj₂ (inj₁ (inj₂ (ax-write-write Open getStatus refl "Goodmorning" "hello")))) tt₁)
+      (~eq (inj₁ (inj₂ (inj₁ (inj₂ (ax-write-write Open getStatus refl "Goodmorning" "hello"))))) tt₁)
           (λ _ → ~refl))

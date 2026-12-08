@@ -33,69 +33,69 @@ module TensorLaws {stateType : Set}
   eqGetFopen : (i : I) (p : getFileStatus i ≡ Closed) (f : String)
              → Equation Full ⊤₁ TensorVars i (injOpen i SOpen)
   eqGetFopen i p f =
-      (λ _ → op (i₂ (i₁ (look projState (λ s →
+      (λ _ → op (i₂ (i₁ (get projState (λ s →
                op (i₂ (i₂ (fopen getFileStatus p injOpen f (pure (stateOnly s))))))))))
     ≐ (λ _ → op (i₂ (i₂ (fopen getFileStatus p injOpen f
-               (op (i₂ (i₁ (look projState (λ s → pure (stateOnly s))))))))))
+               (op (i₂ (i₁ (get projState (λ s → pure (stateOnly s))))))))))
 
   eqGetFread : (i : I) (p : getFileStatus i ≡ Open) → Equation Full ⊤₁ TensorVars i i
   eqGetFread i p =
-      (λ _ → op (i₂ (i₁ (look projState (λ s →
+      (λ _ → op (i₂ (i₁ (get projState (λ s →
                op (i₂ (i₂ (fread getFileStatus p (λ r → pure (stateAndContent s r))))))))))
     ≐ (λ _ → op (i₂ (i₂ (fread getFileStatus p (λ r →
-               op (i₂ (i₁ (look projState (λ s → pure (stateAndContent s r))))))))))
+               op (i₂ (i₁ (get projState (λ s → pure (stateAndContent s r))))))))))
 
   eqGetFwrite : (i : I) (p : getFileStatus i ≡ Open) (t : String) → Equation Full ⊤₁ TensorVars i i
   eqGetFwrite i p t =
-      (λ _ → op (i₂ (i₁ (look projState (λ s →
+      (λ _ → op (i₂ (i₁ (get projState (λ s →
                op (i₂ (i₂ (fwrite getFileStatus p t (pure (stateOnly s))))))))))
     ≐ (λ _ → op (i₂ (i₂ (fwrite getFileStatus p t
-               (op (i₂ (i₁ (look projState (λ s → pure (stateOnly s))))))))))
+               (op (i₂ (i₁ (get projState (λ s → pure (stateOnly s))))))))))
 
   eqGetFclose : (i : I) (p : getFileStatus i ≡ Open)
               → Equation Full ⊤₁ TensorVars i (injClosed i SClosed)
   eqGetFclose i p =
-      (λ _ → op (i₂ (i₁ (look projState (λ s →
+      (λ _ → op (i₂ (i₁ (get projState (λ s →
                op (i₂ (i₂ (fclose getFileStatus p injClosed (pure (stateOnly s))))))))))
     ≐ (λ _ → op (i₂ (i₂ (fclose getFileStatus p injClosed
-               (op (i₂ (i₁ (look projState (λ s → pure (stateOnly s))))))))))
+               (op (i₂ (i₁ (get projState (λ s → pure (stateOnly s))))))))))
 
   eqPutFopen : (i : I) (v : stateType) (p : getFileStatus i ≡ Closed) (f : String)
              → Equation Full ⊤₁ TensorVars i (injOpen (injState i v) SOpen)
   eqPutFopen i v p f =
-      (λ _ → op (i₂ (i₁ (set injState v
+      (λ _ → op (i₂ (i₁ (put injState v
                (op (i₂ (i₂ (fopen getFileStatus (trans (proj-inj i v) p) injOpen f
                                   (pure unitResult)))))))))
     ≐ (λ _ → subst (Free Full TensorVars i) (sym (inj-comm i SOpen v))
                (op (i₂ (i₂ (fopen getFileStatus p injOpen f
-                 (op (i₂ (i₁ (set injState v (pure unitResult))))))))))
+                 (op (i₂ (i₁ (put injState v (pure unitResult))))))))))
 
   eqPutFread : (i : I) (v : stateType) (p : getFileStatus i ≡ Open)
              → Equation Full ⊤₁ TensorVars i (injState i v)
   eqPutFread i v p =
-      (λ _ → op (i₂ (i₁ (set injState v
+      (λ _ → op (i₂ (i₁ (put injState v
                (op (i₂ (i₂ (fread getFileStatus (trans (proj-inj i v) p)
                                   (λ r → pure (fileContent r))))))))))
     ≐ (λ _ → op (i₂ (i₂ (fread getFileStatus p (λ r →
-               op (i₂ (i₁ (set injState v (pure (fileContent r))))))))))
+               op (i₂ (i₁ (put injState v (pure (fileContent r))))))))))
 
   eqPutFwrite : (i : I) (v : stateType) (p : getFileStatus i ≡ Open) (t : String)
               → Equation Full ⊤₁ TensorVars i (injState i v)
   eqPutFwrite i v p t =
-      (λ _ → op (i₂ (i₁ (set injState v
+      (λ _ → op (i₂ (i₁ (put injState v
                (op (i₂ (i₂ (fwrite getFileStatus (trans (proj-inj i v) p) t (pure unitResult)))))))))
     ≐ (λ _ → op (i₂ (i₂ (fwrite getFileStatus p t
-               (op (i₂ (i₁ (set injState v (pure unitResult)))))))))
+               (op (i₂ (i₁ (put injState v (pure unitResult)))))))))
 
   eqPutFclose : (i : I) (v : stateType) (p : getFileStatus i ≡ Open)
               → Equation Full ⊤₁ TensorVars i (injClosed (injState i v) SClosed)
   eqPutFclose i v p =
-      (λ _ → op (i₂ (i₁ (set injState v
+      (λ _ → op (i₂ (i₁ (put injState v
                (op (i₂ (i₂ (fclose getFileStatus (trans (proj-inj i v) p) injClosed
                                    (pure unitResult)))))))))
     ≐ (λ _ → subst (Free Full TensorVars i) (sym (InjInjComm.inj-comm commClosedSet i SClosed v))
                (op (i₂ (i₂ (fclose getFileStatus p injClosed
-                 (op (i₂ (i₁ (set injState v (pure unitResult))))))))))
+                 (op (i₂ (i₁ (put injState v (pure unitResult))))))))))
 
   eqGetFopen-ok : ∀ i p f
     → respects {Σ = Full} {C = Continuation} ⦃ fFull ⦄ algD (eqGetFopen i p f)

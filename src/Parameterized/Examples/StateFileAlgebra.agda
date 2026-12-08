@@ -47,10 +47,10 @@ module FileAlg (I : Set) (A : Set₁) where
   D : I → Set₁
   D _ = String → R × String
 
-  -- Tilstanden er selve indekset: look læser proj a, set skifter til indeks inj a val.
+  -- Tilstanden er selve indekput: get læser proj a, put skifter til indeks inj a val.
   αD : ∀ {a j} → Sg (λ i _ → D i) a j → D a
-  αD {a} (i₁ (look proj k)) = k (proj a)
-  αD (i₁ (set inj val k))   = k
+  αD {a} (i₁ (get proj k)) = k (proj a)
+  αD (i₁ (put inj val k))   = k
   αD {a} {j} (i₂ f)        = algFile {I} {R} {a} {j} f
 
   module G = Gen Sg ⦃ fSg ⦄ lawfulSg D αD
@@ -97,105 +97,105 @@ module FileAlg (I : Set) (A : Set₁) where
       kv  : a → SV
       kv2 : a → a → SV
 
-    -- Look-Discard: look proj (λ _ → t) ≡ t
-    eqLookDiscard : (i : I) → Equation Full ⊤₁ SV i i
-    eqLookDiscard i =
-        (λ _ → op (i₂ (i₁ (look proj (λ _ → pure tv)))))
+    -- Get-Discard: get proj (λ _ → t) ≡ t
+    eqGetDiscard : (i : I) → Equation Full ⊤₁ SV i i
+    eqGetDiscard i =
+        (λ _ → op (i₂ (i₁ (get proj (λ _ → pure tv)))))
       ≐ (λ _ → pure tv)
 
-    -- Set-Look: set inj s (look proj (λ s' → kv s')) ≡ set inj s (kv s)
+    -- Put-Get: put inj s (get proj (λ s' → kv s')) ≡ put inj s (kv s)
     --   side condition: proj (inj i s) ≡ s
-    eqSetLook : (i : I) (s : a) → Equation Full ⊤₁ SV i (inj i s)
-    eqSetLook i s =
-        (λ _ → op (i₂ (i₁ (set inj s
-                 (op (i₂ (i₁ (look proj (λ s' → pure (kv s'))))))))))
-      ≐ (λ _ → op (i₂ (i₁ (set inj s (pure (kv s))))))
+    eqPutGet : (i : I) (s : a) → Equation Full ⊤₁ SV i (inj i s)
+    eqPutGet i s =
+        (λ _ → op (i₂ (i₁ (put inj s
+                 (op (i₂ (i₁ (get proj (λ s' → pure (kv s'))))))))))
+      ≐ (λ _ → op (i₂ (i₁ (put inj s (pure (kv s))))))
 
-    -- Look-Set: look proj (λ s → set inj s t) ≡ t
+    -- Get-Put: get proj (λ s → put inj s t) ≡ t
     --   side condition: inj i (proj i) ≡ i
-    -- eqLookSet : (i : I) → Equation Full Tm ⊥₁ i j₀
-    -- eqLookSet i =
-    --     (λ t → op (i₂ (i₁ (look proj (λ s →
-    --               op (i₂ (i₁ (set inj s (t (inj i s))))))))))
+    -- eqGetPut : (i : I) → Equation Full Tm ⊥₁ i j₀
+    -- eqGetPut i =
+    --     (λ t → op (i₂ (i₁ (get proj (λ s →
+    --               op (i₂ (i₁ (put inj s (t (inj i s))))))))))
     --   ≐ (λ t → t i)
-    -- Look-Set kan IKKE skrives med pure-blad: set inj s ender i inj i s,
-    -- som afhænger af s, mens look kræver ét fast slutindeks. Derfor står
+    -- Get-Put kan IKKE skrives med pure-blad: put inj s ender i inj i s,
+    -- som afhænger af s, mens get kræver ét fast slutindeks. Derfor står
     -- den i t-formen (fortsættelsen t i Γ).
     -- side condition: inj i (proj i) ≡ i
-    eqLookSet : (i j : I) → Equation Full (Tm j) ⊥₁ i j
-    eqLookSet i j =
-        (λ t → op (i₂ (i₁ (look proj (λ s →
-                 op (i₂ (i₁ (set inj s (t (inj i s))))))))))
+    eqGetPut : (i j : I) → Equation Full (Tm j) ⊥₁ i j
+    eqGetPut i j =
+        (λ t → op (i₂ (i₁ (get proj (λ s →
+                 op (i₂ (i₁ (put inj s (t (inj i s))))))))))
       ≐ (λ t → t i)
 
-    -- Look-Look: look proj (λ s → look proj (λ s' → kv2 s s')) ≡ look proj (λ s → kv2 s s)
-    eqLookLook : (i : I) → Equation Full ⊤₁ SV i i
-    eqLookLook i =
-        (λ _ → op (i₂ (i₁ (look proj (λ s →
-                 op (i₂ (i₁ (look proj (λ s' → pure (kv2 s s'))))))))))
-      ≐ (λ _ → op (i₂ (i₁ (look proj (λ s → pure (kv2 s s))))))
+    -- Get-Get: get proj (λ s → get proj (λ s' → kv2 s s')) ≡ get proj (λ s → kv2 s s)
+    eqGetGet : (i : I) → Equation Full ⊤₁ SV i i
+    eqGetGet i =
+        (λ _ → op (i₂ (i₁ (get proj (λ s →
+                 op (i₂ (i₁ (get proj (λ s' → pure (kv2 s s'))))))))))
+      ≐ (λ _ → op (i₂ (i₁ (get proj (λ s → pure (kv2 s s))))))
 
 
-    -- Set-Set: set inj s₁ (set inj s₂ t) ≡ set inj s₂ t
+    -- Put-Put: put inj s₁ (put inj s₂ t) ≡ put inj s₂ t
     --   side condition: inj (inj i s₁) s₂ ≡ inj i s₂
-    -- eqSetSet : (i : I) → Equation Full ((a × a) × Tm) ⊥₁ i j₀
-    -- eqSetSet i =
-    --     (λ { ((s₁ , s₂) , t) → op (i₂ (i₁ (set inj s₁
-    --                              (op (i₂ (i₁ (set inj s₂ (t (inj (inj i s₁) s₂))))))))) })
-    --   ≐ (λ { ((_ , s₂) , t) → op (i₂ (i₁ (set inj s₂ (t (inj i s₂))))) })
-    eqSetSet : (i : I) (s₁ s₂ : a) → inj (inj i s₁) s₂ ≡ inj i s₂
+    -- eqPutPut : (i : I) → Equation Full ((a × a) × Tm) ⊥₁ i j₀
+    -- eqPutPut i =
+    --     (λ { ((s₁ , s₂) , t) → op (i₂ (i₁ (put inj s₁
+    --                              (op (i₂ (i₁ (put inj s₂ (t (inj (inj i s₁) s₂))))))))) })
+    --   ≐ (λ { ((_ , s₂) , t) → op (i₂ (i₁ (put inj s₂ (t (inj i s₂))))) })
+    eqPutPut : (i : I) (s₁ s₂ : a) → inj (inj i s₁) s₂ ≡ inj i s₂
              → Equation Full ⊤₁ SV i (inj (inj i s₁) s₂)
-    eqSetSet i s₁ s₂ coh =
-        (λ _ → op (i₂ (i₁ (set inj s₁ (op (i₂ (i₁ (set inj s₂ (pure tv)))))))))
+    eqPutPut i s₁ s₂ coh =
+        (λ _ → op (i₂ (i₁ (put inj s₁ (op (i₂ (i₁ (put inj s₂ (pure tv)))))))))
       ≐ (λ _ → subst (Free Full SV i) (sym coh)
-                 (op (i₂ (i₁ (set inj s₂ (pure tv))))))
+                 (op (i₂ (i₁ (put inj s₂ (pure tv))))))
 
     ----------------------------------------------------------------------
     -- Typer på beviserne. Side conditions tages for alle køretidstilstande st,
     -- fordi D bruger I som tilstand.
 
-    eqLookDiscard-ok : ∀ i
-      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqLookDiscard i)
-    eqLookDiscard-ok i gen _ = refl
+    eqGetDiscard-ok : ∀ i
+      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqGetDiscard i)
+    eqGetDiscard-ok i gen _ = refl
 
-    -- eqSetLook-ok : ∀ i
+    -- eqPutGet-ok : ∀ i
     --   → (∀ st s → proj (inj st s) ≡ s)
-    --   → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqSetLook i)
-    -- eqSetLook-ok i coh gen (s , kv) =
+    --   → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqPutGet i)
+    -- eqPutGet-ok i coh gen (s , kv) =
     --   funext (λ hd →
     --     cong (λ x → Fd gen (kv x (inj i s)) hd) (coh i s))
-    eqSetLook-ok : ∀ i s
+    eqPutGet-ok : ∀ i s
       → proj (inj i s) ≡ s
-      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqSetLook i s)
-    eqSetLook-ok i s coh gen _ =
+      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqPutGet i s)
+    eqPutGet-ok i s coh gen _ =
       funext (λ hd → cong (λ x → gen (kv x) hd) coh)
 
-    -- Get-Put: set skriver det, look læste, tilbage i indekset i.
-    -- eqLookSet-ok : ∀ i
+    -- Get-Put: put skriver det, get læste, tilbage i indekput i.
+    -- eqGetPut-ok : ∀ i
     --   → (inj i (proj i) ≡ i)
-    --   → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqLookSet i)
-    -- eqLookSet-ok i coh-i gen t =
+    --   → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqGetPut i)
+    -- eqGetPut-ok i coh-i gen t =
     --   funext (λ hd → cong (λ n → Fd gen (t n) hd) coh-i)
-    eqLookSet-ok : ∀ i j
+    eqGetPut-ok : ∀ i j
       → inj i (proj i) ≡ i
-      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqLookSet i j)
-    eqLookSet-ok i j coh gen t =
+      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqGetPut i j)
+    eqGetPut-ok i j coh gen t =
       funext (λ hd → cong (λ n → Fd gen (t n) hd) coh)
 
-    eqLookLook-ok : ∀ i
-      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqLookLook i)
-    eqLookLook-ok i gen _ = refl
+    eqGetGet-ok : ∀ i
+      → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqGetGet i)
+    eqGetGet-ok i gen _ = refl
 
-    -- eqSetSet-ok : ∀ i
+    -- eqPutPut-ok : ∀ i
     --   → (∀ st s₁ s₂ → inj (inj st s₁) s₂ ≡ inj st s₂)
-    --   → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqSetSet i)
-    -- eqSetSet-ok i coh gen ((s₁ , s₂) , t) =
+    --   → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqPutPut i)
+    -- eqPutPut-ok i coh gen ((s₁ , s₂) , t) =
     --   funext (λ hd →
     --     cong (λ n → Fd gen (t n) hd) (coh i s₁ s₂))
 
-    eqSetSet-ok : ∀ i s₁ s₂ (coh : inj (inj i s₁) s₂ ≡ inj i s₂)
-        → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqSetSet i s₁ s₂ coh)
-    eqSetSet-ok i s₁ s₂ coh gen _ with inj (inj i s₁) s₂ | coh
+    eqPutPut-ok : ∀ i s₁ s₂ (coh : inj (inj i s₁) s₂ ≡ inj i s₂)
+        → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqPutPut i s₁ s₂ coh)
+    eqPutPut-ok i s₁ s₂ coh gen _ with inj (inj i s₁) s₂ | coh
     ... | .(inj i s₂) | refl = refl
   ----------------------------------------------------------------------
   -- Fil-love. Operationerne ligger i i₂ (i₂ ...) af Full.
@@ -327,35 +327,35 @@ module FileAlg (I : Set) (A : Set₁) where
     eqGetFopen : (i : I) (p : getOC i ≡ Closed) (f : String)
                → Equation Full ⊤₁ TV i (injₒ i SOpen)
     eqGetFopen i p f =
-        (λ _ → op (i₂ (i₁ (look proj (λ s →
+        (λ _ → op (i₂ (i₁ (get proj (λ s →
                  op (i₂ (i₂ (fopen getOC p injₒ f (pure (ka s))))))))))
       ≐ (λ _ → op (i₂ (i₂ (fopen getOC p injₒ f
-                 (op (i₂ (i₁ (look proj (λ s → pure (ka s))))))))))
+                 (op (i₂ (i₁ (get proj (λ s → pure (ka s))))))))))
 
     -- Get-Fread
     eqGetFread : (i : I) (p : getOC i ≡ Open) → Equation Full ⊤₁ TV i i
     eqGetFread i p =
-        (λ _ → op (i₂ (i₁ (look proj (λ s →
+        (λ _ → op (i₂ (i₁ (get proj (λ s →
                  op (i₂ (i₂ (fread getOC p (λ r → pure (kb s r))))))))))
       ≐ (λ _ → op (i₂ (i₂ (fread getOC p (λ r →
-                 op (i₂ (i₁ (look proj (λ s → pure (kb s r))))))))))
+                 op (i₂ (i₁ (get proj (λ s → pure (kb s r))))))))))
 
     -- Get-Fwrite
     eqGetFwrite : (i : I) (p : getOC i ≡ Open) (t : String) → Equation Full ⊤₁ TV i i
     eqGetFwrite i p t =
-        (λ _ → op (i₂ (i₁ (look proj (λ s →
+        (λ _ → op (i₂ (i₁ (get proj (λ s →
                  op (i₂ (i₂ (fwrite getOC p t (pure (ka s))))))))))
       ≐ (λ _ → op (i₂ (i₂ (fwrite getOC p t
-                 (op (i₂ (i₁ (look proj (λ s → pure (ka s))))))))))
+                 (op (i₂ (i₁ (get proj (λ s → pure (ka s))))))))))
 
     -- Get-Fclose
     eqGetFclose : (i : I) (p : getOC i ≡ Open)
                 → Equation Full ⊤₁ TV i (injc i SClosed)
     eqGetFclose i p =
-        (λ _ → op (i₂ (i₁ (look proj (λ s →
+        (λ _ → op (i₂ (i₁ (get proj (λ s →
                  op (i₂ (i₂ (fclose getOC p injc (pure (ka s))))))))))
       ≐ (λ _ → op (i₂ (i₂ (fclose getOC p injc
-                 (op (i₂ (i₁ (look proj (λ s → pure (ka s))))))))))
+                 (op (i₂ (i₁ (get proj (λ s → pure (ka s))))))))))
 
 
     ----------------------------------------------------------------------
@@ -365,43 +365,43 @@ module FileAlg (I : Set) (A : Set₁) where
     eqPutFopen : (i : I) (v : a) (p : getOC i ≡ Closed) (f : String)
                → Equation Full ⊤₁ TV i (injₒ (inj i v) SOpen)
     eqPutFopen i v p f =
-        (λ _ → op (i₂ (i₁ (set inj v
+        (λ _ → op (i₂ (i₁ (put inj v
                  (op (i₂ (i₂ (fopen getOC (trans (proj-inj i v) p) injₒ f
                                     (pure ku)))))))))
       ≐ (λ _ → subst (Free Full TV i) (sym (inj-comm i SOpen v))
                  (op (i₂ (i₂ (fopen getOC p injₒ f
-                   (op (i₂ (i₁ (set inj v (pure ku))))))))))
+                   (op (i₂ (i₁ (put inj v (pure ku))))))))))
 
     -- Put-Fread
     eqPutFread : (i : I) (v : a) (p : getOC i ≡ Open)
                → Equation Full ⊤₁ TV i (inj i v)
     eqPutFread i v p =
-        (λ _ → op (i₂ (i₁ (set inj v
+        (λ _ → op (i₂ (i₁ (put inj v
                  (op (i₂ (i₂ (fread getOC (trans (proj-inj i v) p)
                                     (λ r → pure (kr r))))))))))
       ≐ (λ _ → op (i₂ (i₂ (fread getOC p (λ r →
-                 op (i₂ (i₁ (set inj v (pure (kr r))))))))))
+                 op (i₂ (i₁ (put inj v (pure (kr r))))))))))
 
 
     -- Put-Fwrite
     eqPutFwrite : (i : I) (v : a) (p : getOC i ≡ Open) (t : String)
                 → Equation Full ⊤₁ TV i (inj i v)
     eqPutFwrite i v p t =
-        (λ _ → op (i₂ (i₁ (set inj v
+        (λ _ → op (i₂ (i₁ (put inj v
                  (op (i₂ (i₂ (fwrite getOC (trans (proj-inj i v) p) t (pure ku)))))))))
       ≐ (λ _ → op (i₂ (i₂ (fwrite getOC p t
-                 (op (i₂ (i₁ (set inj v (pure ku)))))))))
+                 (op (i₂ (i₁ (put inj v (pure ku)))))))))
 
     -- Put-Fclose
     eqPutFclose : (i : I) (v : a) (p : getOC i ≡ Open)
                 → Equation Full ⊤₁ TV i (injc (inj i v) SClosed)
     eqPutFclose i v p =
-        (λ _ → op (i₂ (i₁ (set inj v
+        (λ _ → op (i₂ (i₁ (put inj v
                  (op (i₂ (i₂ (fclose getOC (trans (proj-inj i v) p) injc
                                      (pure ku)))))))))
       ≐ (λ _ → subst (Free Full TV i) (sym (InjInjComm.inj-comm ic′ i SClosed v))
                  (op (i₂ (i₂ (fclose getOC p injc
-                   (op (i₂ (i₁ (set inj v (pure ku))))))))))
+                   (op (i₂ (i₁ (put inj v (pure ku))))))))))
     ----------------------------------------------------------------------
     -- Typer på beviserne
 
@@ -447,16 +447,16 @@ module FileAlg (I : Set) (A : Set₁) where
 
   module Interactions where
 
-    -- look: fortsættelsen starter i samme tilstand
+    -- get: fortsættelsen starter i samme tilstand
     module IGet {a : Set} (proj : ProjL I a) (i m j : I) (X : Set) =
       G.Inter a i i m j
-        (λ {K} {j'} c → i₁ (look proj c))
+        (λ {K} {j'} c → i₁ (get proj c))
         (λ f c → refl) X
 
-    -- set: fortsættelsen starter i inj i₀ v
+    -- put: fortsættelsen starter i inj i₀ v
     module IPut {a : Set} (inj : InjL I a I) (v : a) (i m j : I) (X : Set) =
       G.Inter ⊤ i (inj i v) m j
-        (λ {K} {j'} c → i₁ (set inj v (c tt)))
+        (λ {K} {j'} c → i₁ (put inj v (c tt)))
         (λ f c → refl) X
 
     -- fopen: kræver getOC i₀ ≡ Closed, fortsættelsen starter i injₒ i₀ SOpen
@@ -490,6 +490,6 @@ module FileAlg (I : Set) (A : Set₁) where
   genD : ∀ {j} → A → C j j
   genD {j} x = λ hd m → (just x , j) , m
 
-  -- et throw uden handler giver nothing (sluttilstanden er fejlindekset s)
+  -- et throw uden handler giver nothing (sluttilstanden er fejlindekput s)
   runD : ∀ {i j} → Free Full A i j → D i
   runD {j = j} t = fold {C = C} ⦃ fFull ⦄ {j = j} (genD {j = j}) algD t (λ s m → (nothing , s) , m)

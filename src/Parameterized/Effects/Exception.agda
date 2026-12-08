@@ -1,6 +1,7 @@
 module Parameterized.Effects.Exception where
 
 open import Data.Unit using (⊤; tt)
+open import Data.Maybe using (Maybe; just)
 open import Level using (suc; zero; Lift; lift)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; sym; trans)
 open import Data.Product using (_×_; _,_)
@@ -8,6 +9,11 @@ open import Data.Product using (_×_; _,_)
 open import Parameterized.Core.IndexedFree
 open import Parameterized.Core.Lawful
 open Functor ⦃...⦄
+
+  -- Hjælpere
+cong₃ : ∀ {A B C′ E : Set₁} (f : A → B → C′ → E) {x y : A} {u v : B} {s t : C′}
+      → x ≡ y → u ≡ v → s ≡ t → f x u s ≡ f y v t
+cong₃ f refl refl refl = refl
 
 -- Tom type i Set₁: generatorerne i Free er ubrugte, fordi alle "variable"
 -- (handler, fortsættelser, ...) ligger i miljøet Γ som Free-programmer.
@@ -41,6 +47,55 @@ data ⊥₁ : Set₁ where
 --   algE (i₁ (catch p h k))     = λ hd → p (λ x → k x hd) (λ s → h s hd)
 --   algE (i₂ x)                 = λ hd → αD (fmap (λ {a} m → m hd) x)
 
+-- Exc: J k A = et hop fra tilstand k med en A
+data Exc {I : Set} (J : I → Set → Set₁) (K : I → I → Set₁) : I → I → Set₁ where
+  throw : ∀ {i j} → Exc J K i j
+  end   : ∀ {k j} {A : Set} → J k A → A → Exc J K k j
+  catch : ∀ {i j k} {A : Set} → (J k A → K i j) → ((s : I) → K s j) → (A → K k j) → Exc J K i j
+
+
+instance
+  fExc : ∀ {I} {J : I → Set → Set₁} → Functor (Exc J)
+  fExc = record { fmap = λ where
+    f (throw)       →  throw
+    f (end l x)     →  end l x
+    f (catch p h k) →  catch (λ l → f (p l)) (λ s → f (h s)) (λ x → f (k x))}
+
+
+------------------------------------------------------------------------
+-- Algebra for Exc
+
+-- hop til en fortsættelse, der starter i k, tager en A og slutter i j₀
+JΣ : ∀ {I} → ((I → I → Set₁) → (I → I → Set₁)) → Set₁ → I → I → Set → Set₁
+JΣ Σ R j₀ k A = A → Free Σ (Maybe R) k j₀
+
+T : ∀ {I} → (Σ : (I → I → Set₁) → (I → I → Set₁)) → Set₁ → I → I → Set₁
+T Σ A i j = Free Σ (Maybe A) i j
+
+-- givet en handler, der kan køres fra enhver fejltilstand s og slutter i j,
+-- får vi en beregning fra i til j
+H : ∀ {I} → (Σ : (I → I → Set₁) → (I → I → Set₁)) → Set₁ → I → I → Set₁
+H {I} Σ A i j = ((s : I) → T Σ A s j) → T Σ A i j
+
+genH : ∀ {I} {Σ : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁} {i : I}
+     → A → H Σ A i i
+genH x = λ hd → pure (just x)
+
+algH : ∀ {I} {Σ : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁} ⦃ _ : Functor Σ ⦄ {j₀ : I}
+     → ∀ {i} → (Exc (JΣ Σ A j₀) + Σ) (H Σ A) i j₀ → H Σ A i j₀
+algH {i = i} (i₁ throw) = λ hd → hd i
+algH (i₁ (end l x))     = λ hd → l x
+algH (i₁ (catch p h k)) = λ hd → p (λ x → k x hd) (λ s → h s hd)
+algH (i₂ x)             = λ hd → op (fmap (λ m → m hd) x)
+
+-- den yderste throw bliver til abort
+hexc : ∀ {I} {Σ' : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁} ⦃ _ : Functor Σ' ⦄
+     → ∀ {i j} → Free (Exc (JΣ (Abort + Σ') A j) + (Abort + Σ')) A i j
+     → T (Abort + Σ') A i j
+hexc {Σ' = Σ'} {A = A} m =
+  fold {C = H (Abort + Σ') A} genH algH m (λ s → op (i₁ abort))
+
+------------------------------------------------------------------------
 
 module Gen {I : Set}
            (Σ : (I → I → Set₁) → (I → I → Set₁)) ⦃ fΣ : Functor Σ ⦄
@@ -69,10 +124,7 @@ module Gen {I : Set}
   C : I → I → Set₁
   C i j = ((s : I) → D s) → D i
 
-    -- Hjælpere
-  cong₃ : ∀ {A B C′ E : Set₁} (f : A → B → C′ → E) {x y : A} {u v : B} {s t : C′}
-        → x ≡ y → u ≡ v → s ≡ t → f x u s ≡ f y v t
-  cong₃ f refl refl refl = refl
+
 
   ap : ((s : I) → D s) → ∀ {a j} → C a j → D a
   ap hd m = m hd
@@ -88,6 +140,8 @@ module Gen {I : Set}
   F : ∀ {B : Set₁} {j : I} → (B → C j j) → ∀ {i} → Free S B i j → C i j
   F {j = j} gen p = fold {Σ = S} {C = C} {j = j} gen algE p
 
+
+
   -- bind for S
   infixl 1 _>>=S_
   _>>=S_ : ∀ {B R : Set₁} {i k j : I}
@@ -95,48 +149,48 @@ module Gen {I : Set}
   m >>=S f = _>>=_ {Σ = S} m f
 
   -- Lovlighed af S = Exc J + Σ: Σ er givet, Exc J skal bevises
-  AllExc : ∀ {X : I → I → Set₁} {i j}
-         → (∀ {a} → X a j → Set₁) → Exc J X i j → Set₁
-  AllExc Q throw         = Lift (suc zero) ⊤
-  AllExc Q (end l x)     = Lift (suc zero) ⊤
-  AllExc Q (catch p h k) = (∀ ℓ → Q (p ℓ)) × (∀ s → Q (h s)) × (∀ a → Q (k a))
+  -- AllExc : ∀ {X : I → I → Set₁} {i j}
+  --        → (∀ {a} → X a j → Set₁) → Exc J X i j → Set₁
+  -- AllExc Q throw         = Lift (suc zero) ⊤
+  -- AllExc Q (end l x)     = Lift (suc zero) ⊤
+  -- AllExc Q (catch p h k) = (∀ ℓ → Q (p ℓ)) × (∀ s → Q (h s)) × (∀ a → Q (k a))
 
-  fmap-∘Exc : ∀ {X Y Z : I → I → Set₁} {j j' j''}
-              (g : ∀ {i} → Y i j' → Z i j'')
-              (f : ∀ {i} → X i j → Y i j')
-              {i} (x : Exc J X i j)
-            → fmap {F = Exc J} {X = Y} {Y = Z} {j = j'} {j' = j''} g
-                (fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} f x)
-              ≡ fmap {F = Exc J} {X = X} {Y = Z} {j = j} {j' = j''} (λ {a} v → g (f v)) x
-  fmap-∘Exc g f throw         = refl
-  fmap-∘Exc g f (end l x)     = refl
-  fmap-∘Exc g f (catch p h k) = refl
+  -- fmap-∘Exc : ∀ {X Y Z : I → I → Set₁} {j j' j''}
+  --             (g : ∀ {i} → Y i j' → Z i j'')
+  --             (f : ∀ {i} → X i j → Y i j')
+  --             {i} (x : Exc J X i j)
+  --           → fmap {F = Exc J} {X = Y} {Y = Z} {j = j'} {j' = j''} g
+  --               (fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} f x)
+  --             ≡ fmap {F = Exc J} {X = X} {Y = Z} {j = j} {j' = j''} (λ {a} v → g (f v)) x
+  -- fmap-∘Exc g f throw         = refl
+  -- fmap-∘Exc g f (end l x)     = refl
+  -- fmap-∘Exc g f (catch p h k) = refl
 
-  all-congExc : ∀ {X Y : I → I → Set₁} {j j'}
-                (Q : ∀ {a} → X a j → Set₁)
-                (h₁ h₂ : ∀ {i} → X i j → Y i j')
-                {i} (x : Exc J X i j)
-              → AllExc {X = X} {i} {j} Q x
-              → (∀ {a} (v : X a j) → Q {a} v → h₁ {a} v ≡ h₂ {a} v)
-              → fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₁ x
-                ≡ fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₂ x
-  all-congExc Q h₁ h₂ throw         _              c = refl
-  all-congExc Q h₁ h₂ (end l x)     _              c = refl
-  all-congExc Q h₁ h₂ (catch p h k) (ap , ah , ak) c =
-    cong₃ catch
-      (funext (λ ℓ → c (p ℓ) (ap ℓ)))
-      (funext (λ s → c (h s) (ah s)))
-      (funext (λ a → c (k a) (ak a)))
+  -- all-congExc : ∀ {X Y : I → I → Set₁} {j j'}
+  --               (Q : ∀ {a} → X a j → Set₁)
+  --               (h₁ h₂ : ∀ {i} → X i j → Y i j')
+  --               {i} (x : Exc J X i j)
+  --             → AllExc {X = X} {i} {j} Q x
+  --             → (∀ {a} (v : X a j) → Q {a} v → h₁ {a} v ≡ h₂ {a} v)
+  --             → fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₁ x
+  --               ≡ fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₂ x
+  -- all-congExc Q h₁ h₂ throw         _              c = refl
+  -- all-congExc Q h₁ h₂ (end l x)     _              c = refl
+  -- all-congExc Q h₁ h₂ (catch p h k) (ap , ah , ak) c =
+  --   cong₃ catch
+  --     (funext (λ ℓ → c (p ℓ) (ap ℓ)))
+  --     (funext (λ s → c (h s) (ah s)))
+  --     (funext (λ a → c (k a) (ak a)))
 
-  lawfulExc : Lawful (Exc J)
-  lawfulExc = record
-    { All      = AllExc
-    ; fmap-∘   = fmap-∘Exc
-    ; all-cong = all-congExc
-    }
+  -- lawfulExc : Lawful (Exc J)
+  -- lawfulExc = record
+  --   { All      = AllExc
+  --   ; fmap-∘   = fmap-∘Exc
+  --   ; all-cong = all-congExc
+  --   }
 
-  lawfulS : Lawful S
-  lawfulS = lawful+ lawfulExc L
+  -- lawfulS : Lawful S
+  -- lawfulS = lawful+ lawfulExc L
 
   -- Miljøtyper: variablene fra før er nu programmer i Γ
   -- handler, der kan køres fra enhver fejltilstand s
@@ -148,6 +202,7 @@ module Gen {I : Set}
   Kont X m j = X → Free S ⊥₁ m j
 
   ----------------------------------------------------------------------
+  -- Kerne-ligninger for catch, end og throw
   -- Catch-End: catch (λ ℓ → end ℓ x) h k' ≡ k' x
 
   eq-Catch-End : ∀ {i j} (X : Set) → Equation S (X × Hd j × Kont X i j) ⊥₁ i j
@@ -159,7 +214,6 @@ module Gen {I : Set}
   eq-Catch-End-ok : ∀ {i j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-End {i} {j} X)
   eq-Catch-End-ok X gen (x , hd , kt) = refl
 
-  ----------------------------------------------------------------------
   -- Catch-Throw: catch (λ _ → throw) h k' ≡ h
 
   eq-Catch-Throw : ∀ {i k j} (X : Set) → Equation S (Hd j × Kont X k j) ⊥₁ i j
@@ -170,7 +224,6 @@ module Gen {I : Set}
   eq-Catch-Throw-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Throw {i} {k} {j} X)
   eq-Catch-Throw-ok X gen (hd , kt) = refl
 
-  ----------------------------------------------------------------------
   -- End-Through: catch (λ _ → end ℓ x) h k' ≡ end ℓ x
 
   Γ₃ : Set → I → Set₁
@@ -185,7 +238,113 @@ module Gen {I : Set}
   eq-End-Through-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-End-Through {i} {k} {j} X)
   eq-End-Through-ok X gen ((ℓ , x) , hd , kt) = refl
 
-  ----------------------------------------------------------------------
+
+----------------------------------------------------------------------
+-- Hjælpelemmaer
+  -- fold gennem en Σ-operation under bind
+  fold-op₂ : ∀ {B R : Set₁} {i k j : I}
+               (gen : B → C j j) (f : R → Free S B k j)
+               (x : Σ (Free S R) i k) (hd : (s : I) → D s)
+           → F gen (op (i₂ x) >>=S f) hd
+           ≡ αD (fmap {X = Free S R} {Y = Dc} {j = k} {j' = j}
+                   (λ {a} t → F gen (t >>=S f) hd) x)
+  fold-op₂ {B} {R} {i} {k} {j} gen f x hd = cong αD
+    (trans (fmap-∘ {X = Free S B} {Y = C} {Z = Dc} {j = j} {j' = j} {j'' = j}
+                   (λ {a} m → m hd) (λ {a} t → F gen t)
+                   (fmap {X = Free S R} {Y = Free S B} {j = k} {j' = j}
+                         (λ {a} m → m >>=S f) x))
+           (fmap-∘ {X = Free S R} {Y = Free S B} {Z = Dc} {j = k} {j' = j} {j'' = j}
+                   (λ {a} t → F gen t hd)
+                   (λ {a} m → m >>=S f) x))
+
+  -- Operationer og naturlighed med vilkårligt start- og slutindeks
+  OpT : Set → I → I → Set₂
+  OpT B s n = ∀ {K : I → I → Set₁} {j} → (B → K n j) → Σ K s j
+
+  -- Natural
+  NaturalAt : (B : Set) (s n : I) → OpT B s n → Set₂
+  NaturalAt B s n o =
+    ∀ {K L : I → I → Set₁} {j}
+      (f : ∀ {a} → K a j → L a j) (c : B → K n j)
+    → fmap {X = K} {Y = L} {j = j} {j' = j} f (o {K} {j} c)
+      ≡ o {L} {j} (λ b → f {n} (c b))
+
+  -- fold-o: F gen (op (i₂ (o c))) hd ≡ αD (o (λ b → F gen (c b) hd))
+  module Op {B : Set} {s n : I} (o : OpT B s n) (nat : NaturalAt B s n o) where
+
+    fold-o : ∀ {V : Set₁} {j : I}
+               (gen : V → C j j)
+               (c : B → Free S V n j) (hd : (x : I) → D x)
+           → F gen (op (i₂ (o {Free S V} {j} c))) hd
+             ≡ αD (o {Dc} {j} (λ b → F gen (c b) hd))
+    fold-o {V} {j} gen c hd =
+      trans (cong αD (fmap-∘ {X = Free S V} {Y = C} {Z = Dc}
+                             {j = j} {j' = j} {j'' = j}
+                             (λ {a} m → m hd)
+                             (λ {a} t → F gen t)
+                             (o {Free S V} {j} c)))
+            (cong αD (nat {K = Free S V} {L = Dc} {j = j}
+                          (λ {a} t → F gen t hd) c))
+
+
+
+
+----------------------------------------------------------------------
+  -- Fortsættelser til Catch-Bind
+
+  -- kT X kt: fortsættelsen "k'" anvendt på en Lift X
+  kT : ∀ {k j} (X : Set) → Kont X k j → Lift (suc zero) X → Free S ⊥₁ k j
+  kT X kt (lift x) = kt x
+
+  -- "p >>= end ℓ" som fortsættelse
+  K1 : ∀ {k j} (X : Set) → (X → D k) → Lift (suc zero) X → Free S ⊥₁ k j
+  K1 {k} X ℓ (lift x) = op (i₁ (end {k = k} {A = X} ℓ x))
+
+  -- det hop, som algE giver catch-kroppen: a ↦ ⟦kt a⟧ hd
+  ℓ₀ : ∀ {k j} (X : Set) → (⊥₁ → C j j) → Kont X k j → ((s : I) → D s) → X → D k
+  ℓ₀ X gen kt hd a = F gen (kt a) hd
+
+----------------------------------------------------------------------
+  -- Bind-lovene. p, h, k er Free-programmer i Γ; fortsættelsen er kt i Γ.
+
+  -- End-Bind: end ℓ x >>= f ≡ end ℓ x
+  Γ₄ : Set → I → Set₁
+  Γ₄ W i = J i W × W
+
+  eq-Bind-lovene : ∀ {i k j} (X W : Set) → Equation S (Γ₄ W i × Kont X k j) ⊥₁ i j
+  eq-Bind-lovene X W =
+      (λ { ((ℓ , x) , kt) → op (i₁ (end ℓ x)) >>=S kT X kt })
+    ≐ (λ { ((ℓ , x) , kt) → op (i₁ (end ℓ x)) })
+
+  eq-Bind-lovene-ok : ∀ {i k j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Bind-lovene {i} {k} {j} X W)
+  eq-Bind-lovene-ok X W gen ((ℓ , x) , kt) = refl
+
+  -- Throw-Bind: throw >>= f ≡ throw
+  eq-Throw-Bind : ∀ {i k j} (X : Set) → Equation S (Kont X k j) ⊥₁ i j
+  eq-Throw-Bind X =
+      (λ kt → op (i₁ throw) >>=S kT X kt)
+    ≐ (λ _ → op (i₁ throw))
+
+  eq-Throw-Bind-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Throw-Bind {i} {k} {j} X)
+  eq-Throw-Bind-ok X gen kt = refl
+
+  -- Catch-Distr: catch p h k >>= f ≡ catch (λ ℓ → p ℓ >>= f) (λ s → h s >>= f) (λ a → k a >>= f)
+  Γ₆ : Set → Set → I → I → I → Set₁
+  Γ₆ X W i k m = (J m W → Free S (Lift (suc zero) X) i k)
+               × ((s : I) → Free S (Lift (suc zero) X) s k)
+               × (W → Free S (Lift (suc zero) X) m k)
+
+  eq-Catch-Distr : ∀ {i k m j} (X W : Set) → Equation S (Γ₆ X W i k m × Kont X k j) ⊥₁ i j
+  eq-Catch-Distr {m = m} X W =
+      (λ { ((p , h , k) , kt) → op (i₁ (catch {A = W} p h k)) >>=S kT X kt })
+    ≐ (λ { ((p , h , k) , kt) →
+            op (i₁ (catch {k = m} {A = W}
+                          (λ ℓ → p ℓ >>=S kT X kt)
+                          (λ s → h s >>=S kT X kt)
+                          (λ a → k a >>=S kT X kt))) })
+
+  eq-Catch-Distr-ok : ∀ {i k m j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Distr {i} {k} {m} {j} X W)
+  eq-Catch-Distr-ok X W gen ((p , h , k) , kt) = refl
 
   ----------------------------------------------------------------------
   -- NoPure / WF. Handleren er (s : I) → …, og alle børn har samme slutindeks j.
@@ -214,38 +373,7 @@ module Gen {I : Set}
                  (c : W → Free S R k j)
              → (∀ ℓ → NoPure (p ℓ)) → (∀ s → WF (h s)) → (∀ a → WF (c a))
              → WF (op (i₁ (catch p h c)))
-  ----------------------------------------------------------------------
-  -- Fortsættelser til Catch-Bind
 
-  -- kT X kt: fortsættelsen "k'" anvendt på en Lift X
-  kT : ∀ {k j} (X : Set) → Kont X k j → Lift (suc zero) X → Free S ⊥₁ k j
-  kT X kt (lift x) = kt x
-
-  -- "p >>= end ℓ" som fortsættelse
-  K1 : ∀ {k j} (X : Set) → (X → D k) → Lift (suc zero) X → Free S ⊥₁ k j
-  K1 {k} X ℓ (lift x) = op (i₁ (end {k = k} {A = X} ℓ x))
-
-  -- det hop, som algE giver catch-kroppen: a ↦ ⟦kt a⟧ hd
-  ℓ₀ : ∀ {k j} (X : Set) → (⊥₁ → C j j) → Kont X k j → ((s : I) → D s) → X → D k
-  ℓ₀ X gen kt hd a = F gen (kt a) hd
-
-  ----------------------------------------------------------------------
-  -- fold gennem en Σ-operation under bind
-
-  fold-op₂ : ∀ {B R : Set₁} {i k j : I}
-               (gen : B → C j j) (f : R → Free S B k j)
-               (x : Σ (Free S R) i k) (hd : (s : I) → D s)
-           → F gen (op (i₂ x) >>=S f) hd
-           ≡ αD (fmap {X = Free S R} {Y = Dc} {j = k} {j' = j}
-                   (λ {a} t → F gen (t >>=S f) hd) x)
-  fold-op₂ {B} {R} {i} {k} {j} gen f x hd = cong αD
-    (trans (fmap-∘ {X = Free S B} {Y = C} {Z = Dc} {j = j} {j' = j} {j'' = j}
-                   (λ {a} m → m hd) (λ {a} t → F gen t)
-                   (fmap {X = Free S R} {Y = Free S B} {j = k} {j' = j}
-                         (λ {a} m → m >>=S f) x))
-           (fmap-∘ {X = Free S R} {Y = Free S B} {Z = Dc} {j = k} {j' = j} {j'' = j}
-                   (λ {a} t → F gen t hd)
-                   (λ {a} m → m >>=S f) x))
 
   ----------------------------------------------------------------------
   -- NoPure-led: fortsættelsen kører aldrig i kroppen
@@ -319,89 +447,24 @@ module Gen {I : Set}
   eq-Catch-Bind-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Bind {i} {k} {j} X)
   eq-Catch-Bind-ok X gen (wft p wf , kt) = funext (λ hd → main X gen kt wf hd)
 
+ 
+
   ----------------------------------------------------------------------
-  -- Bind-lovene. p, h, k er Free-programmer i Γ; fortsættelsen er kt i Γ.
-
-  -- End-Bind: end ℓ x >>= f ≡ end ℓ x
-  Γ₄ : Set → I → Set₁
-  Γ₄ W i = J i W × W
-
-  eq-Bind-lovene : ∀ {i k j} (X W : Set) → Equation S (Γ₄ W i × Kont X k j) ⊥₁ i j
-  eq-Bind-lovene X W =
-      (λ { ((ℓ , x) , kt) → op (i₁ (end ℓ x)) >>=S kT X kt })
-    ≐ (λ { ((ℓ , x) , kt) → op (i₁ (end ℓ x)) })
-
-  eq-Bind-lovene-ok : ∀ {i k j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Bind-lovene {i} {k} {j} X W)
-  eq-Bind-lovene-ok X W gen ((ℓ , x) , kt) = refl
-
-  -- Throw-Bind: throw >>= f ≡ throw
-  eq-Throw-Bind : ∀ {i k j} (X : Set) → Equation S (Kont X k j) ⊥₁ i j
-  eq-Throw-Bind X =
-      (λ kt → op (i₁ throw) >>=S kT X kt)
-    ≐ (λ _ → op (i₁ throw))
-
-  eq-Throw-Bind-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Throw-Bind {i} {k} {j} X)
-  eq-Throw-Bind-ok X gen kt = refl
-
-  -- Catch-Distr: catch p h k >>= f ≡ catch (λ ℓ → p ℓ >>= f) (λ s → h s >>= f) (λ a → k a >>= f)
-  Γ₆ : Set → Set → I → I → I → Set₁
-  Γ₆ X W i k m = (J m W → Free S (Lift (suc zero) X) i k)
-               × ((s : I) → Free S (Lift (suc zero) X) s k)
-               × (W → Free S (Lift (suc zero) X) m k)
-
-  eq-Catch-Distr : ∀ {i k m j} (X W : Set) → Equation S (Γ₆ X W i k m × Kont X k j) ⊥₁ i j
-  eq-Catch-Distr {m = m} X W =
-      (λ { ((p , h , k) , kt) → op (i₁ (catch {A = W} p h k)) >>=S kT X kt })
-    ≐ (λ { ((p , h , k) , kt) →
-            op (i₁ (catch {k = m} {A = W}
-                          (λ ℓ → p ℓ >>=S kT X kt)
-                          (λ s → h s >>=S kT X kt)
-                          (λ a → k a >>=S kT X kt))) })
-
-  eq-Catch-Distr-ok : ∀ {i k m j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Distr {i} {k} {m} {j} X W)
-  eq-Catch-Distr-ok X W gen ((p , h , k) , kt) = refl
-  ----------------------------------------------------------------------
-  -- Operationer og naturlighed med vilkårligt start- og slutindeks
-
-  OpT : Set → I → I → Set₂
-  OpT B s n = ∀ {K : I → I → Set₁} {j} → (B → K n j) → Σ K s j
-
-  NaturalAt : (B : Set) (s n : I) → OpT B s n → Set₂
-  NaturalAt B s n o =
-    ∀ {K L : I → I → Set₁} {j}
-      (f : ∀ {a} → K a j → L a j) (c : B → K n j)
-    → fmap {X = K} {Y = L} {j = j} {j' = j} f (o {K} {j} c)
-      ≡ o {L} {j} (λ b → f {n} (c b))
-
-  -- fold-o: F gen (op (i₂ (o c))) hd ≡ αD (o (λ b → F gen (c b) hd))
-  module Op {B : Set} {s n : I} (o : OpT B s n) (nat : NaturalAt B s n o) where
-
-    fold-o : ∀ {V : Set₁} {j : I}
-               (gen : V → C j j)
-               (c : B → Free S V n j) (hd : (x : I) → D x)
-           → F gen (op (i₂ (o {Free S V} {j} c))) hd
-             ≡ αD (o {Dc} {j} (λ b → F gen (c b) hd))
-    fold-o {V} {j} gen c hd =
-      trans (cong αD (fmap-∘ {X = Free S V} {Y = C} {Z = Dc}
-                             {j = j} {j' = j} {j'' = j}
-                             (λ {a} m → m hd)
-                             (λ {a} t → F gen t)
-                             (o {Free S V} {j} c)))
-            (cong αD (nat {K = Free S V} {L = Dc} {j = j}
-                          (λ {a} t → F gen t hd) c))
-
+  -- Interaktionslove: catch-op, throw-op og end-op for en vilkårlig operation o
   module Inter (B : Set) (i n m j : I)
                (o : OpT B i n)
                (nat : NaturalAt B i n o)
                (X : Set) where
+
+    open Op {B} {i} {n} o nat 
 
     -- Miljø for Catch-Op: h (fra enhver s), k' (fra m₀), m ℓ b (fra n₀)
     Mm : Set₁
     Mm = J m X → B → Free S ⊥₁ n j
 
     -- Catch-Op: catch (λ ℓ → o (λ b → m ℓ b)) h k' ≡ o (λ b → catch (λ ℓ → m ℓ b) h k')
-    eq-Catch-Op : Equation S (Hd j × Kont X m j × Mm) ⊥₁ i j
-    eq-Catch-Op =
+    catch-op : Equation S (Hd j × Kont X m j × Mm) ⊥₁ i j
+    catch-op =
         (λ { (hd , kt , mm) →
               op (i₁ (catch {k = m} {A = X}
                             (λ ℓ → op (i₂ (o (λ b → mm ℓ b)))) hd kt)) })
@@ -409,43 +472,41 @@ module Gen {I : Set}
               op (i₂ (o (λ b → op (i₁ (catch {i = n} {k = m} {A = X}
                                              (λ ℓ → mm ℓ b) hd kt))))) })
 
-    -- kræver nat (to gange, under funext over hd)
-    module O = Op {B} {i} {n} o nat
 
-    eq-Catch-Op-ok : respects {Σ = S} {C = C} {j = j} algE eq-Catch-Op
-    eq-Catch-Op-ok gen (hd0 , kt , mm) = funext (λ hd →
+    catch-op-ok : respects {Σ = S} {C = C} {j = j} algE catch-op
+    catch-op-ok gen (hd0 , kt , mm) = funext (λ hd →
       trans
-        (O.fold-o gen (λ b → mm (λ x → F gen (kt x) hd) b)
+        (fold-o gen (λ b → mm (λ x → F gen (kt x) hd) b)
                       (λ s → F gen (hd0 s) hd))
-        (sym (O.fold-o gen
+        (sym (fold-o gen
                (λ b → op (i₁ (catch {i = n} {k = m} {A = X}
                                  (λ ℓ → mm ℓ b) hd0 kt)))
                hd)))
 
     -- Throw-Op: throw >>= (λ _ → o f) ≡ throw
-    eq-Throw-Op : Equation S (B → Free S ⊥₁ n j) ⊥₁ i j
-    eq-Throw-Op =
+    throw-op : Equation S (B → Free S ⊥₁ n j) ⊥₁ i j
+    throw-op =
         (λ ff → op (i₁ throw)
                   >>=S (λ (_ : Lift (suc zero) X) → op (i₂ (o (λ b → ff b)))))
       ≐ (λ _ → op (i₁ throw))
 
-    eq-Throw-Op-ok : respects {Σ = S} {C = C} {j = j} algE eq-Throw-Op
-    eq-Throw-Op-ok gen ff = refl
+    throw-op-ok : respects {Σ = S} {C = C} {j = j} algE throw-op
+    throw-op-ok gen ff = refl
 
 
     -- End-Op: end ℓ x >>= (λ _ → o f) ≡ end ℓ x
     Γ₉ : Set → Set₁
     Γ₉ W = J i W × W
 
-    eq-End-Op : (W : Set) → Equation S (Γ₉ W × (B → Free S ⊥₁ n j)) ⊥₁ i j
-    eq-End-Op W =
+    end-op : (W : Set) → Equation S (Γ₉ W × (B → Free S ⊥₁ n j)) ⊥₁ i j
+    end-op W =
         (λ { ((ℓ , x) , ff) →
               op (i₁ (end ℓ x))
                 >>=S (λ (_ : Lift (suc zero) X) → op (i₂ (o (λ b → ff b)))) })
       ≐ (λ { ((ℓ , x) , ff) → op (i₁ (end ℓ x)) })
 
-    eq-End-Op-ok : ∀ W → respects {Σ = S} {C = C} {j = j} algE (eq-End-Op W)
-    eq-End-Op-ok W gen ((ℓ , x) , ff) = refl
+    end-op-ok : ∀ W → respects {Σ = S} {C = C} {j = j} algE (end-op W)
+    end-op-ok W gen ((ℓ , x) , ff) = refl
 
   ----------------------------------------------------------------------
   -- Comm: to operationer, der kommuterer

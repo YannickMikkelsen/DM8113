@@ -51,5 +51,4 @@ rhs (l ≐ r) = r
 
 respects : ∀ {lΓ : Level} {Σ : Set₁ → Set₁} {Γ : Set lΓ} {V C : Set₁} ⦃ _ : Functor Σ ⦄
            → (Σ C → C) → Equation Σ Γ V → Set (suc zero ⊔ lΓ)
-respects {V = V} {C = C} alg eq =
-  ∀ (ρ : V → C) t → fold ρ alg (lhs eq t) ≡ fold ρ alg (rhs eq t)
+respects {V = V} {C = C} alg eq = ∀ (ρ : V → C) t → fold ρ alg (lhs eq t) ≡ fold ρ alg (rhs eq t)
