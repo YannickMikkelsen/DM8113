@@ -22,9 +22,7 @@ Models {Σ} T {C} alg = ∀ {Γ V : Set₁} (e : Equation Σ Γ V) → T e → r
 
 module EquivalentComputations
          {Σ : Set₁ → Set₁} ⦃ _ : Functor Σ ⦄ (T : Theory Σ) where
-
   infix 4 _~_
-
   data _~_ : ∀ {A : Set₁} → Free Σ A → Free Σ A → Set₂ where
     ~refl  : ∀ {A} {c : Free Σ A} → c ~ c
     ~sym   : ∀ {A} {c d : Free Σ A} → c ~ d → d ~ c

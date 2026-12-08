@@ -29,11 +29,8 @@ Models {I} {Σ} T {C} alg =
   ∀ {i j : I} {Γ A : Set₁} (e : Equation Σ Γ A i j) → T e → respects alg e
 
 module EquivalentComputations
-         {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)}
-         ⦃ _ : Functor Σ ⦄ (T : Theory Σ) where
-
+         {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)} ⦃ _ : Functor Σ ⦄ (T : Theory Σ) where
   infix 4 _~_
-
   data _~_ : ∀ {A : Set₁} {i j : I} → Free Σ A i j → Free Σ A i j → Set₂ where
     ~refl  : ∀ {A i j} {c : Free Σ A i j} → c ~ c
     ~sym   : ∀ {A i j} {c d : Free Σ A i j} → c ~ d → d ~ c

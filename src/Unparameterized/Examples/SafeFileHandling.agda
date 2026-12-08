@@ -17,6 +17,7 @@ open import Unparameterized.Combined.Algebra ℕ ⊤₁
 open import Unparameterized.Combined.FileLaws ℕ ⊤₁
 open import Unparameterized.Combined.Theory ℕ ⊤₁
 
+-- T :: Theory fra 3.1
 open EquivalentComputations CombAx
 
 genF : ⊤₁ → Continuation
