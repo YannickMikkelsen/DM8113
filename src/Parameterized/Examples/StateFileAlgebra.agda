@@ -11,6 +11,7 @@ open import Parameterized.Core.Lawful
 open import Parameterized.Effects.State
 open import Parameterized.Effects.File
 open import Parameterized.Effects.Exception
+open import Parameterized.Combined.ExceptionLaws
 open Functor ⦃...⦄
 
 record ⊤₁ : Set₁ where
@@ -52,6 +53,7 @@ module FileAlg (I : Set) (A : Set₁) where
   αD {a} (i₁ (get proj k)) = k (proj a)
   αD (i₁ (put inj val k))   = k
   αD {a} {j} (i₂ f)        = algFile {I} {R} {a} {j} f
+  
 
   module G = Gen Sg ⦃ fSg ⦄ lawfulSg D αD
 
@@ -445,47 +447,47 @@ module FileAlg (I : Set) (A : Set₁) where
     ... | .(inj (injc i SClosed) v) | refl = refl
 
 
-  module Interactions where
+--   module Interactions where
 
-    -- get: fortsættelsen starter i samme tilstand
-    module IGet {a : Set} (proj : ProjL I a) (i m j : I) (X : Set) =
-      G.Inter a i i m j
-        (λ {K} {j'} c → i₁ (get proj c))
-        (λ f c → refl) X
+--     -- get: fortsættelsen starter i samme tilstand
+--     module IGet {a : Set} (proj : ProjL I a) (i m j : I) (X : Set) =
+--       G.Inter a i i m j
+--         (λ {K} {j'} c → i₁ (get proj c))
+--         (λ f c → refl) X
 
-    -- put: fortsættelsen starter i inj i₀ v
-    module IPut {a : Set} (inj : InjL I a I) (v : a) (i m j : I) (X : Set) =
-      G.Inter ⊤ i (inj i v) m j
-        (λ {K} {j'} c → i₁ (put inj v (c tt)))
-        (λ f c → refl) X
+--     -- put: fortsættelsen starter i inj i₀ v
+--     module IPut {a : Set} (inj : InjL I a I) (v : a) (i m j : I) (X : Set) =
+--       G.Inter ⊤ i (inj i v) m j
+--         (λ {K} {j'} c → i₁ (put inj v (c tt)))
+--         (λ f c → refl) X
 
-    -- fopen: kræver getOC i₀ ≡ Closed, fortsættelsen starter i injₒ i₀ SOpen
-    module IFopen (getOC : ProjF I) (i : I) (p : getOC i ≡ Closed)
-                  (injₒ : InjF I Open I) (f : String) (m j : I) (X : Set) =
-      G.Inter ⊤ i (injₒ i SOpen) m j
-        (λ {K} {j'} c → i₂ (fopen getOC p injₒ f (c tt)))
-        (λ g c → refl) X
+--     -- fopen: kræver getOC i₀ ≡ Closed, fortsættelsen starter i injₒ i₀ SOpen
+--     module IFopen (getOC : ProjF I) (i : I) (p : getOC i ≡ Closed)
+--                   (injₒ : InjF I Open I) (f : String) (m j : I) (X : Set) =
+--       G.Inter ⊤ i (injₒ i SOpen) m j
+--         (λ {K} {j'} c → i₂ (fopen getOC p injₒ f (c tt)))
+--         (λ g c → refl) X
 
-    -- fread: kræver getOC i₀ ≡ Open, fortsættelsen får en String
-    module IFread (getOC : ProjF I) (i : I) (p : getOC i ≡ Open) (m j : I) (X : Set) =
-      G.Inter String i i m j
-        (λ {K} {j'} c → i₂ (fread getOC p c))
-        (λ f c → refl) X
+--     -- fread: kræver getOC i₀ ≡ Open, fortsættelsen får en String
+--     module IFread (getOC : ProjF I) (i : I) (p : getOC i ≡ Open) (m j : I) (X : Set) =
+--       G.Inter String i i m j
+--         (λ {K} {j'} c → i₂ (fread getOC p c))
+--         (λ f c → refl) X
 
-    -- fwrite
-    module IFwrite (getOC : ProjF I) (i : I) (p : getOC i ≡ Open) (s : String)
-                   (m j : I) (X : Set) =
-      G.Inter ⊤ i i m j
-        (λ {K} {j'} c → i₂ (fwrite getOC p s (c tt)))
-        (λ f c → refl) X
+--     -- fwrite
+--     module IFwrite (getOC : ProjF I) (i : I) (p : getOC i ≡ Open) (s : String)
+--                    (m j : I) (X : Set) =
+--       G.Inter ⊤ i i m j
+--         (λ {K} {j'} c → i₂ (fwrite getOC p s (c tt)))
+--         (λ f c → refl) X
 
-    -- fclose: fortsættelsen starter i injc i₀ SClosed
-    module IFclose (getOC : ProjF I) (i : I) (p : getOC i ≡ Open)
-                   (injc : InjF I Closed I) (m j : I) (X : Set) =
-      G.Inter ⊤ i (injc i SClosed) m j
-        (λ {K} {j'} c → i₂ (fclose getOC p injc (c tt)))
-        (λ f c → refl) X
---   -- Kørsel
+--     -- fclose: fortsættelsen starter i injc i₀ SClosed
+--     module IFclose (getOC : ProjF I) (i : I) (p : getOC i ≡ Open)
+--                    (injc : InjF I Closed I) (m j : I) (X : Set) =
+--       G.Inter ⊤ i (injc i SClosed) m j
+--         (λ {K} {j'} c → i₂ (fclose getOC p injc (c tt)))
+--         (λ f c → refl) X
+-- --   -- Kørsel
 
   genD : ∀ {j} → A → C j j
   genD {j} x = λ hd m → (just x , j) , m

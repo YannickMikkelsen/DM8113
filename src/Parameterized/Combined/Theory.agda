@@ -9,13 +9,14 @@ open import Parameterized.Combined.Algebra
 open import Parameterized.Combined.StateLaws I A
 open import Parameterized.Combined.FileLaws I A
 open import Parameterized.Combined.TensorLaws I A
-open import Parameterized.Combined.ExcLaws I A
+open import Parameterized.Combined.ExceptionLaws
+open import Parameterized.Combined.InteractionTheory
 
 open import Data.Sum using (_⊎_; inj₁; inj₂)
 
 open CombinedAlgebra I A
-open ExcTheory {I = I} StateFileSig ⦃ fSg ⦄ lawfulSg FileCarrier αD
-open InterTheory I A
+open ExcLaws {I = I} StateFileSig ⦃ fSg ⦄ lawfulSg FileCarrier αD
+open InteractionTheory I A
 open Functor ⦃...⦄
 
 

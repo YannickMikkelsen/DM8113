@@ -4,7 +4,7 @@ open import Data.Unit    using (⊤; tt)
 open import Data.Maybe   using (Maybe)
 open import Data.Product using (_×_)
 open import Data.String  using (String)
-open import Relation.Binary.PropositionalEquality using (refl)
+open import Relation.Binary.PropositionalEquality using (refl; _≡_)
 
 open import Unparameterized.Core.Free
 open import Unparameterized.Core.Lawful
@@ -35,10 +35,10 @@ lawfulSg = lawful+ lawfulState lawfulFile
 module G = Gen StateFileSig lawfulSg FileCarrier αD
 
 Full : Set₁ → Set₁
-Full = G.S
+Full = G.ExcSig
 
 Continuation : Set₁
-Continuation = G.Continuation
+Continuation = G.C
 
 algD : Full Continuation → Continuation
 algD = G.algE
@@ -64,20 +64,20 @@ oFwrite content k = i₂ (fwrite content (k tt))
 oFclose : ∀ {K : Set₁} → (⊤ → K) → StateFileSig K
 oFclose k = i₂ (fclose (k tt))
 
-nGet : G.Natural S oGet
+nGet : Natural StateFileSig S oGet
 nGet fn k = refl
 
-nPut : ∀ s → G.Natural ⊤ (oPut s)
+nPut : ∀ s → Natural StateFileSig ⊤ (oPut s)
 nPut s fn k = refl
 
-nFopen : ∀ path → G.Natural ⊤ (oFopen path)
+nFopen : ∀ path → Natural StateFileSig ⊤ (oFopen path)
 nFopen path fn k = refl
 
-nFread : G.Natural String oFread
+nFread : Natural StateFileSig String oFread
 nFread fn k = refl
 
-nFwrite : ∀ content → G.Natural ⊤ (oFwrite content)
+nFwrite : ∀ content → Natural StateFileSig ⊤ (oFwrite content)
 nFwrite content fn k = refl
 
-nFclose : G.Natural ⊤ oFclose
+nFclose : Natural StateFileSig ⊤ oFclose
 nFclose fn k = refl

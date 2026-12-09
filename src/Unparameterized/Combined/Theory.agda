@@ -1,6 +1,9 @@
 module Unparameterized.Combined.Theory (S : Set) (A : Set₁) where
 
+open import Data.Sum using (_⊎_; inj₁; inj₂)
+
 open import Unparameterized.Core.Free
+open import Unparameterized.Core.Lawful
 open import Unparameterized.Effects.State
 open import Unparameterized.Effects.File
 open import Unparameterized.Effects.Exception
@@ -9,15 +12,11 @@ open import Unparameterized.Combined.Algebra S A
 open import Unparameterized.Combined.StateLaws S A
 open import Unparameterized.Combined.FileLaws S A
 open import Unparameterized.Combined.TensorLaws S A
-open import Unparameterized.Combined.ExcLaws S A
-
-open import Data.Sum using (_⊎_; inj₁; inj₂)
+open import Unparameterized.Combined.ExceptionLaws S A
+open import Unparameterized.Combined.InteractionTheory S A
 
 open Functor ⦃...⦄
-
-open InterTheory
-
-
+open ExcLaws StateFileSig lawfulSg FileCarrier αD
 
 _∪_ : {Σ : Set₁ → Set₁} → Theory Σ → Theory Σ → Theory Σ
 (T₁ ∪ T₂) e = T₁ e ⊎ T₂ e
@@ -29,7 +28,7 @@ _∪_ : {Σ : Set₁ → Set₁} → Theory Σ → Theory Σ → Theory Σ
 ∪-model T₁ T₂ m₁ m₂ e (inj₂ t) = m₂ e t
 
 UnionWith : {Σ : Set₁ → Set₁} → Theory Σ → Theory Σ → Theory Σ → Theory Σ
-UnionWith T₁ T₂ Comm  = (T₁ ∪ T₂) ∪ Comm
+UnionWith T₁ T₂ Comm = (T₁ ∪ T₂) ∪ Comm
 
 UnionWith-model : {Σ : Set₁ → Set₁} ⦃ _ : Functor Σ ⦄ (T₁ T₂ Comm : Theory Σ) {C : Set₁}
           {alg : Σ C → C}
@@ -37,7 +36,6 @@ UnionWith-model : {Σ : Set₁ → Set₁} ⦃ _ : Functor Σ ⦄ (T₁ T₂ Com
         → Models (UnionWith T₁ T₂ Comm) alg
 UnionWith-model T₁ T₂ Comm m₁ m₂ mc =
   ∪-model (T₁ ∪ T₂) Comm (∪-model T₁ T₂ m₁ m₂) mc
-
 
 StateFile : Theory Full
 StateFile = UnionWith StateAx FileAx CommSF

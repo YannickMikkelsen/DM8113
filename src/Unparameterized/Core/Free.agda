@@ -35,11 +35,11 @@ data _+_ (F G : Set₁ → Set₁) (K : Set₁) : Set₁ where
   i₁ : F K → (F + G) K
   i₂ : G K → (F + G) K
 
--- instance
---   f+ : ∀ {F G} ⦃ _ : Functor F ⦄ ⦃ _ : Functor G ⦄ → Functor (F + G)
---   f+ = record { fmap = λ where
---     f (i₁ x) → i₁ (fmap f x)
---     f (i₂ y) → i₂ (fmap f y) }
+instance
+  f+ : ∀ {F G} ⦃ _ : Functor F ⦄ ⦃ _ : Functor G ⦄ → Functor (F + G)
+  f+ = record { fmap = λ where
+    f (i₁ x) → i₁ (fmap f x)
+    f (i₂ y) → i₂ (fmap f y) }
 
 infix 4 _≐_
 data Equation {lΓ : Level} (Σ : Set₁ → Set₁) (Γ : Set lΓ) (V : Set₁) : Set (suc zero ⊔ lΓ) where
@@ -52,3 +52,8 @@ rhs (l ≐ r) = r
 respects : ∀ {lΓ : Level} {Σ : Set₁ → Set₁} {Γ : Set lΓ} {V C : Set₁} ⦃ _ : Functor Σ ⦄
            → (Σ C → C) → Equation Σ Γ V → Set (suc zero ⊔ lΓ)
 respects {V = V} {C = C} alg eq = ∀ (ρ : V → C) t → fold ρ alg (lhs eq t) ≡ fold ρ alg (rhs eq t)
+
+Natural : (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
+          (B : Set) → (∀ {K : Set₁} → (B → K) → Σ K) → Set₂
+Natural Σ B o = ∀ {K L : Set₁} (f : K → L) (c : B → K)
+                → fmap f (o c) ≡ o (λ b → f (c b))

@@ -6,14 +6,9 @@ open import Data.Sum using (inj₁; inj₂)
 
 open import Data.String using (String)
 open import Data.Unit   using (⊤; tt)
-open import Parameterized.Effects.State
-open import Parameterized.Effects.File
-
 
 open import Parameterized.Core.IndexedFree
-open import Parameterized.Core.Lawful
-open import Parameterized.Effects.Exception
-open import Parameterized.Combined.Algebra
+
 
 open Functor ⦃...⦄
 
