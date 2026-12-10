@@ -170,25 +170,23 @@ module ExcLaws {I : Set}
   ----------------------------------------------------------------------
   -- NoPure / WF. Handleren er (s : I) → …, og alle børn har samme slutindeks j.
 
-  {-# NO_POSITIVITY_CHECK #-}
   data NoPure {R : Set₁} : ∀ {i j} → Free S R i j → Set₁ where
     np-throw : ∀ {i j} → NoPure {i = i} {j = j} (op (i₁ throw))
     np-end   : ∀ {k j} {W : Set} (ℓ : J k W) (y : W)
              → NoPure {i = k} {j = j} (op (i₁ (end ℓ y)))
-    np-op    : ∀ {i j} (x : Σ (Free S R) i j) → All NoPure x → NoPure (op (i₂ x))
+    np-op    : ∀ {i j} (x : Σ (Free S R) i j) → (∀ q → NoPure (child x q)) → NoPure (op (i₂ x))
     np-catch : ∀ {i j k} {W : Set}
                  (p : J k W → Free S R i j) (h : (s : I) → Free S R s j)
                  (c : W → Free S R k j)
              → (∀ ℓ → NoPure (p ℓ)) → (∀ s → NoPure (h s)) → (∀ a → NoPure (c a))
              → NoPure (op (i₁ (catch p h c)))
 
-  {-# NO_POSITIVITY_CHECK #-}
   data WF {R : Set₁} : ∀ {i j} → Free S R i j → Set₁ where
     wf-pure  : ∀ {i} (y : R) → WF {i = i} {j = i} (pure y)
     wf-throw : ∀ {i j} → WF {i = i} {j = j} (op (i₁ throw))
     wf-end   : ∀ {k j} {W : Set} (ℓ : J k W) (y : W)
              → WF {i = k} {j = j} (op (i₁ (end ℓ y)))
-    wf-op    : ∀ {i j} (x : Σ (Free S R) i j) → All WF x → WF (op (i₂ x))
+    wf-op    : ∀ {i j} (x : Σ (Free S R) i j) → (∀ q → WF (child x q)) → WF (op (i₂ x))
     wf-catch : ∀ {i j k} {W : Set}
                  (p : J k W → Free S R i j) (h : (s : I) → Free S R s j)
                  (c : W → Free S R k j)
@@ -199,7 +197,6 @@ module ExcLaws {I : Set}
   ----------------------------------------------------------------------
   -- NoPure-led: fortsættelsen kører aldrig i kroppen
 
-  {-# TERMINATING #-}
   np-bind : ∀ {B R : Set₁} {i k j : I}
               (gen : B → C j j) (f₁ f₂ : R → Free S B k j)
               {q : Free S R i k}
@@ -207,15 +204,14 @@ module ExcLaws {I : Set}
           → F gen (q >>=S f₁) ≡ F gen (q >>=S f₂)
   np-bind gen f₁ f₂ np-throw      = refl
   np-bind gen f₁ f₂ (np-end ℓ y)  = refl
-  np-bind {j = j} gen f₁ f₂ (np-op x nx)  =
+  np-bind {R = R} {k = k} {j = j} gen f₁ f₂ (np-op x nx)  =
     funext (λ hd →
       trans (fold-op₂ gen f₁ x hd)
-      (trans (cong (αD {j = j}) (all-cong NoPure
+      (trans (cong (αD {j = j}) (fmap-cong-child {X = Free S R} {Y = Dc} {j = k} {j' = j}
                         (λ {a} t → F gen (t >>=S f₁) hd)
                         (λ {a} t → F gen (t >>=S f₂) hd)
-                        x nx
-                        (λ {a} t nt → cong (ap hd {j = j}) (np-bind gen f₁ f₂ nt))))
-                        -- (λ {a} t nt → cong (ap hd) (np-bind gen f₁ f₂ nt))))
+                        x
+                        (λ q → cong (ap hd {j = j}) (np-bind gen f₁ f₂ (nx q)))))
              (sym (fold-op₂ gen f₂ x hd))))
   np-bind gen f₁ f₂ (np-catch b h c nb nh nc) =
     funext (λ hd →
@@ -233,7 +229,6 @@ module ExcLaws {I : Set}
       term : Free S (Lift (suc zero) X) i k
       wf   : WF term
 
-  {-# TERMINATING #-}
   main : ∀ {k j} (X : Set) (gen : ⊥₁ → C j j) (kt : Kont X k j)
            {i : I} {p : Free S (Lift (suc zero) X) i k}
        → WF p → ∀ (hd : (s : I) → D s)
@@ -244,11 +239,11 @@ module ExcLaws {I : Set}
   main X gen kt (wf-end ℓ y)       hd = refl
   main X gen kt (wf-op x wx)       hd =
     trans (fold-op₂ gen (K1 X (ℓ₀ X gen kt hd)) x hd)
-    (trans (cong αD (all-cong WF
+    (trans (cong αD (fmap-cong-child
                       (λ {a} t → F gen (t >>=S K1 X (ℓ₀ X gen kt hd)) hd)
                       (λ {a} t → F gen (t >>=S kT X kt) hd)
-                      x wx
-                      (λ {a} t wt → main X gen kt wt hd)))
+                      x
+                      (λ q → main X gen kt (wx q) hd)))
            (sym (fold-op₂ gen (kT X kt) x hd)))
   main X gen kt (wf-catch b h c nb wh wk) hd =
     cong₃ (λ Bv Jv Hv → Bv Jv Hv)
