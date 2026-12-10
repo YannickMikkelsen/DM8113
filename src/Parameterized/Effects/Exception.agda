@@ -95,10 +95,6 @@ module Gen {I : Set}
   C i j = ((s : I) → D s) → D i
 
 
-
-  ap : ((s : I) → D s) → ∀ {a j} → C a j → D a
-  ap hd m = m hd
-
   algE : ∀ {i j} → S C i j → C i j                -- nu for alle j
   algE {i} (i₁ throw)     = λ hd → hd i
   algE (i₁ (end l x))     = λ hd → l x
