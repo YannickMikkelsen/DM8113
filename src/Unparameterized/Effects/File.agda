@@ -2,6 +2,7 @@ module Unparameterized.Effects.File where
 
 open import Data.String  using (String)
 open import Data.Product using (_×_; _,_)
+open import Data.Unit    using (⊤; tt)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong)
 open import Unparameterized.Core.Free
 open import Unparameterized.Core.Lawful
@@ -32,11 +33,17 @@ algFile (fread k)    m = k m m
 algFile (fwrite s k) m = k s        -- overskriver
 algFile (fclose k)   m = k m
 
-AllFile : ∀ {X : Set₁} → (X → Set₁) → FileOpS X → Set₁
-AllFile Q (fopen _ k)  = Q k
-AllFile Q (fread k)    = ∀ s → Q (k s)
-AllFile Q (fwrite _ k) = Q k
-AllFile Q (fclose k)   = Q k
+PosFile : ∀ {X : Set₁} → FileOpS X → Set
+PosFile (fopen _ _)  = ⊤
+PosFile (fread _)    = String
+PosFile (fwrite _ _) = ⊤
+PosFile (fclose _)   = ⊤
+
+childFile : ∀ {X : Set₁} (x : FileOpS X) → PosFile x → X
+childFile (fopen _ k)  _ = k
+childFile (fread k)    s = k s
+childFile (fwrite _ k) _ = k
+childFile (fclose k)   _ = k
 
 fmap-∘File : ∀ {X Y Z : Set₁} (g : Y → Z) (f : X → Y) (x : FileOpS X)
            → fmap g (fmap f x) ≡ fmap (λ a → g (f a)) x
@@ -45,12 +52,24 @@ fmap-∘File g f (fread k)    = refl
 fmap-∘File g f (fwrite _ k) = refl
 fmap-∘File g f (fclose k)   = refl
 
-all-congFile : ∀ {X Y : Set₁} (Q : X → Set₁) (h₁ h₂ : X → Y) (x : FileOpS X)
-             → AllFile Q x → (∀ a → Q a → h₁ a ≡ h₂ a) → fmap h₁ x ≡ fmap h₂ x
-all-congFile Q h₁ h₂ (fopen p k)  allQ eqOnQ = cong (fopen p) (eqOnQ k allQ)
-all-congFile Q h₁ h₂ (fread k)    allQ eqOnQ = cong fread (funext (λ s → eqOnQ(k s) (allQ s)))
-all-congFile Q h₁ h₂ (fwrite s k) allQ eqOnQ = cong (fwrite s) (eqOnQ k allQ)
-all-congFile Q h₁ h₂ (fclose k)   allQ eqOnQ = cong fclose (eqOnQ k allQ)
+fmap-idFile : ∀ {X : Set₁} (x : FileOpS X) → fmap (λ a → a) x ≡ x
+fmap-idFile (fopen _ k)  = refl
+fmap-idFile (fread k)    = refl
+fmap-idFile (fwrite _ k) = refl
+fmap-idFile (fclose k)   = refl
+
+fmap-congFile : ∀ {X Y : Set₁} (f g : X → Y) (x : FileOpS X)
+              → (∀ i → f (childFile x i) ≡ g (childFile x i))
+              → fmap f x ≡ fmap g x
+fmap-congFile f g (fopen p k)  h = cong (fopen p) (h tt)
+fmap-congFile f g (fread k)    h = cong fread (funext h)
+fmap-congFile f g (fwrite s k) h = cong (fwrite s) (h tt)
+fmap-congFile f g (fclose k)   h = cong fclose (h tt)
 
 lawfulFile : Lawful FileOpS
-lawfulFile = record { All = AllFile ; fmap-∘ = fmap-∘File ; all-cong = all-congFile }
+lawfulFile = record
+  { Pos = PosFile 
+  ; child = childFile 
+  ; fmap-∘ = fmap-∘File
+  ; fmap-id = fmap-idFile 
+  ; fmap-cong-child = fmap-congFile }
