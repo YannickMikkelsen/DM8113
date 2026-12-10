@@ -1,5 +1,7 @@
 module Parameterized.Effects.File where
 
+open import Level using (suc; zero; Lift; lift)
+open import Data.Unit using (⊤; tt)
 open import Data.String  using (String)
 open import Data.Product using (_×_; _,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong)
@@ -57,12 +59,28 @@ algFile (fwrite _ _ s k)  m = k s          -- overskriver
 algFile (fclose _ _ _ k)  m = k m
 
 
-AllFile : ∀ {I} {X : I → I → Set₁} {i j}
-        → (∀ {a} → X a j → Set₁) → FileOpS X i j → Set₁
-AllFile Q (fopen _ _ _ _ k) = Q k
-AllFile Q (fread _ _ k)     = ∀ s → Q (k s)
-AllFile Q (fwrite _ _ _ k)  = Q k
-AllFile Q (fclose _ _ _ k)  = Q k
+PosFile : ∀ {I} {X : I → I → Set₁} {i j} → FileOpS X i j → Set₁
+PosFile (fread _ _ _) = Lift (suc zero) String
+PosFile _             = Lift (suc zero) ⊤
+
+ixFile : ∀ {I} {X : I → I → Set₁} {i j} (x : FileOpS X i j) → PosFile x → I
+ixFile (fopen {i = i} _ _ inj _ _) _ = inj i SOpen
+ixFile (fread {i = i} _ _ _)       _ = i
+ixFile (fwrite {i = i} _ _ _ _)    _ = i
+ixFile (fclose {i = i} _ _ inj _)  _ = inj i SClosed
+
+childFile : ∀ {I} {X : I → I → Set₁} {i j} (x : FileOpS X i j) (p : PosFile x) → X (ixFile x p) j
+childFile (fopen _ _ _ _ k) _        = k
+childFile (fread _ _ k)     (lift s) = k s
+childFile (fwrite _ _ _ k)  _        = k
+childFile (fclose _ _ _ k)  _        = k
+
+fmap-idFile : ∀ {I} {X : I → I → Set₁} {i j} (x : FileOpS X i j)
+            → fmapFile {X = X} {Y = X} {j = j} {j' = j} (λ v → v) x ≡ x
+fmap-idFile (fopen _ _ _ _ k) = refl
+fmap-idFile (fread _ _ k)     = refl
+fmap-idFile (fwrite _ _ _ k)  = refl
+fmap-idFile (fclose _ _ _ k)  = refl
 
 fmap-∘File : ∀ {I} {X Y Z : I → I → Set₁} {j j' j''}
              (g : ∀ {i} → Y i j' → Z i j'')
@@ -76,18 +94,22 @@ fmap-∘File g f (fread _ _ k)     = refl
 fmap-∘File g f (fwrite _ _ _ k)  = refl
 fmap-∘File g f (fclose _ _ _ k)  = refl
 
-all-congFile : ∀ {I} {X Y : I → I → Set₁} {j j'}
-               (Q : ∀ {a} → X a j → Set₁)
-               (h₁ h₂ : ∀ {i} → X i j → Y i j')
-               {i} (x : FileOpS X i j)
-             → AllFile {X = X} {i} {j} Q x
-             → (∀ {a} (v : X a j) → Q {a} v → h₁ {a} v ≡ h₂ {a} v)
-             → fmapFile {X = X} {Y = Y} {j = j} {j' = j'} h₁ x
-               ≡ fmapFile {X = X} {Y = Y} {j = j} {j' = j'} h₂ x
-all-congFile Q h₁ h₂ (fopen g p inj s k) a c = cong (fopen g p inj s) (c k a)
-all-congFile Q h₁ h₂ (fread g p k)       a c = cong (fread g p) (funext (λ s → c (k s) (a s)))
-all-congFile Q h₁ h₂ (fwrite g p s k)    a c = cong (fwrite g p s) (c k a)
-all-congFile Q h₁ h₂ (fclose g p inj k)  a c = cong (fclose g p inj) (c k a)
+fmap-congFile : ∀ {I} {X Y : I → I → Set₁} {j j'}
+                (h₁ h₂ : ∀ {i} → X i j → Y i j')
+                {i} (x : FileOpS X i j)
+              → (∀ p → h₁ (childFile x p) ≡ h₂ (childFile x p))
+              → fmapFile {X = X} {Y = Y} {j = j} {j' = j'} h₁ x
+                ≡ fmapFile {X = X} {Y = Y} {j = j} {j' = j'} h₂ x
+fmap-congFile h₁ h₂ (fopen g p inj s k) c = cong (fopen g p inj s) (c (lift tt))
+fmap-congFile h₁ h₂ (fread g p k)       c = cong (fread g p) (funext (λ s → c (lift s)))
+fmap-congFile h₁ h₂ (fwrite g p s k)    c = cong (fwrite g p s) (c (lift tt))
+fmap-congFile h₁ h₂ (fclose g p inj k)  c = cong (fclose g p inj) (c (lift tt))
 
 lawfulFile : ∀ {I} → Lawful (FileOpS {I})
-lawfulFile = record { All = AllFile ; fmap-∘ = fmap-∘File ; all-cong = all-congFile }
+lawfulFile = record
+  { Pos = PosFile 
+  ; ix = ixFile 
+  ; child = childFile
+  ; fmap-id = fmap-idFile 
+  ; fmap-∘ = fmap-∘File 
+  ; fmap-cong-child = fmap-congFile }

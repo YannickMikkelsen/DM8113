@@ -1,5 +1,6 @@
 module Parameterized.Effects.Exception where
 
+open import Data.Sum using (_⊎_; inj₁; inj₂)
 open import Data.Unit using (⊤; tt)
 open import Data.Maybe using (Maybe; just)
 open import Level using (suc; zero; Lift; lift)
@@ -117,11 +118,30 @@ module Gen {I : Set}
   m >>=S f = _>>=_ {Σ = S} m f
 
   -- Lovlighed af S = Exc J + Σ: Σ er givet, Exc J skal bevises
-  AllExc : ∀ {X : I → I → Set₁} {i j}
-         → (∀ {a} → X a j → Set₁) → Exc J X i j → Set₁
-  AllExc Q throw         = Lift (suc zero) ⊤
-  AllExc Q (end l x)     = Lift (suc zero) ⊤
-  AllExc Q (catch p h k) = (∀ ℓ → Q (p ℓ)) × (∀ s → Q (h s)) × (∀ a → Q (k a))
+  PosExc : ∀ {X : I → I → Set₁} {i j} → Exc J X i j → Set₁
+  PosExc throw     = ⊥₁
+  PosExc (end _ _) = ⊥₁
+  PosExc (catch {k = k} {A = A} _ _ _) = J k A ⊎ (Lift (suc zero) I ⊎ Lift (suc zero) A)
+
+  ixExc : ∀ {X : I → I → Set₁} {i j} (x : Exc J X i j) → PosExc x → I
+  ixExc throw     ()
+  ixExc (end _ _) ()
+  ixExc (catch {i = i} _ _ _) (inj₁ _)               = i
+  ixExc (catch _ _ _)         (inj₂ (inj₁ (lift s))) = s
+  ixExc (catch {k = k} _ _ _) (inj₂ (inj₂ _))        = k
+
+  childExc : ∀ {X : I → I → Set₁} {i j} (x : Exc J X i j) (q : PosExc x) → X (ixExc x q) j
+  childExc throw     ()
+  childExc (end _ _) ()
+  childExc (catch p h k) (inj₁ ℓ)               = p ℓ
+  childExc (catch p h k) (inj₂ (inj₁ (lift s))) = h s
+  childExc (catch p h k) (inj₂ (inj₂ (lift a))) = k a
+
+  fmap-idExc : ∀ {X : I → I → Set₁} {i j} (x : Exc J X i j)
+             → fmap {F = Exc J} {X = X} {Y = X} {j = j} {j' = j} (λ v → v) x ≡ x
+  fmap-idExc throw         = refl
+  fmap-idExc (end l x)     = refl
+  fmap-idExc (catch p h k) = refl
 
   fmap-∘Exc : ∀ {X Y Z : I → I → Set₁} {j j' j''}
               (g : ∀ {i} → Y i j' → Z i j'')
@@ -134,27 +154,28 @@ module Gen {I : Set}
   fmap-∘Exc g f (end l x)     = refl
   fmap-∘Exc g f (catch p h k) = refl
 
-  all-congExc : ∀ {X Y : I → I → Set₁} {j j'}
-                (Q : ∀ {a} → X a j → Set₁)
-                (h₁ h₂ : ∀ {i} → X i j → Y i j')
-                {i} (x : Exc J X i j)
-              → AllExc {X = X} {i} {j} Q x
-              → (∀ {a} (v : X a j) → Q {a} v → h₁ {a} v ≡ h₂ {a} v)
-              → fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₁ x
-                ≡ fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₂ x
-  all-congExc Q h₁ h₂ throw         _              c = refl
-  all-congExc Q h₁ h₂ (end l x)     _              c = refl
-  all-congExc Q h₁ h₂ (catch p h k) (ap , ah , ak) c =
+  fmap-congExc : ∀ {X Y : I → I → Set₁} {j j'}
+                 (h₁ h₂ : ∀ {i} → X i j → Y i j')
+                 {i} (x : Exc J X i j)
+               → (∀ q → h₁ (childExc x q) ≡ h₂ (childExc x q))
+               → fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₁ x
+                 ≡ fmap {F = Exc J} {X = X} {Y = Y} {j = j} {j' = j'} h₂ x
+  fmap-congExc h₁ h₂ throw         c = refl
+  fmap-congExc h₁ h₂ (end l x)     c = refl
+  fmap-congExc h₁ h₂ (catch p h k) c =
     cong₃ catch
-      (funext (λ ℓ → c (p ℓ) (ap ℓ)))
-      (funext (λ s → c (h s) (ah s)))
-      (funext (λ a → c (k a) (ak a)))
+      (funext (λ ℓ → c (inj₁ ℓ)))
+      (funext (λ s → c (inj₂ (inj₁ (lift s)))))
+      (funext (λ a → c (inj₂ (inj₂ (lift a)))))
 
   lawfulExc : Lawful (Exc J)
   lawfulExc = record
-    { All      = AllExc
-    ; fmap-∘   = fmap-∘Exc
-    ; all-cong = all-congExc
+    { Pos             = PosExc
+    ; ix              = ixExc
+    ; child           = childExc
+    ; fmap-id         = fmap-idExc
+    ; fmap-∘          = fmap-∘Exc
+    ; fmap-cong-child = fmap-congExc
     }
 
   lawfulS : Lawful S

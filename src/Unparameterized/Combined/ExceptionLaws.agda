@@ -99,26 +99,23 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     catch-distr-ok : respects {C = C} algE catch-distr
     catch-distr-ok ρ (p , h , k , f) = refl
 
-    {-# NO_POSITIVITY_CHECK #-}
     data NoPure {R : Set₁} : Free ExcSig R → Set₁ where
       np-throw : NoPure (op (i₁ throw))
       np-end   : ∀ {W} (j : J W) (y : W) → NoPure (op (i₁ (end j y)))
-      np-op    : (x : Σ (Free ExcSig R)) → All NoPure x → NoPure (op (i₂ x))
+      np-op    : (x : Σ (Free ExcSig R)) → (∀ i → NoPure (child x i)) → NoPure (op (i₂ x))      
       np-catch : ∀ {W} (p : J W → Free ExcSig R) (h : Free ExcSig R) (k : W → Free ExcSig R)
                → (∀ j → NoPure (p j)) → NoPure h → (∀ a → NoPure (k a))
                → NoPure (op (i₁ (catch p h k)))
 
-    {-# NO_POSITIVITY_CHECK #-}
     data WF {R : Set₁} : Free ExcSig R → Set₁ where
       wf-pure  : ∀ y → WF (pure y)
       wf-throw : WF (op (i₁ throw))
       wf-end   : ∀ {W} (j : J W) (y : W) → WF (op (i₁ (end j y)))
-      wf-op    : (x : Σ (Free ExcSig R)) → All WF x → WF (op (i₂ x))
+      wf-op    : (x : Σ (Free ExcSig R)) → (∀ i → WF (child x i)) → WF (op (i₂ x))
       wf-catch : ∀ {W} (p : J W → Free ExcSig R) (h : Free ExcSig R) (k : W → Free ExcSig R)
                → (∀ j → NoPure (p j)) → WF h → (∀ a → WF (k a))
                → WF (op (i₁ (catch p h k)))
 
-    {-# TERMINATING #-}
     np-bind : ∀ {R Z : Set₁} (g : Z → C) (f₁ f₂ : R → Free ExcSig Z) {q : Free ExcSig R}
             → NoPure q → fold g algE (q >>= f₁) ≡ fold g algE (q >>= f₂)
     np-bind g f₁ f₂ np-throw = refl
@@ -126,11 +123,11 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     np-bind g f₁ f₂ (np-op x nx) =
       funext (λ hd →
         trans (fold-op₂ g f₁ x hd)
-        (trans (cong αD (all-cong NoPure
+        (trans (cong αD (fmap-cong-child
                           (λ a → fold g algE (a >>= f₁) hd)
                           (λ a → fold g algE (a >>= f₂) hd)
-                          x nx
-                          (λ a na → cong (λ (F : C) → F hd) (np-bind g f₁ f₂ na))))
+                          x
+                          (λ i → cong (λ (F : C) → F hd) (np-bind g f₁ f₂ (nx i)))))
                (sym (fold-op₂ g f₂ x hd))))
     np-bind g f₁ f₂ (np-catch b h k nb nh nk) =
       cong₃ (λ B Hh K → λ hd → B (λ x → K x hd) (Hh hd))
@@ -138,7 +135,6 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
             (np-bind g f₁ f₂ nh)
             (funext (λ a → np-bind g f₁ f₂ (nk a)))
 
-    {-# TERMINATING #-}
     main : ∀ (ρ : Y → C) (k : X → Free ExcSig Y) {p : Free ExcSig (Lift (suc zero) X)} → WF p → ∀ hd
          → fold ρ algE (p >>= λ { (lift x) → op (i₁ (end (λ a → fold ρ algE (k a) hd) x)) }) hd
            ≡ fold ρ algE (p >>= λ { (lift x) → k x }) hd
@@ -147,11 +143,11 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     main ρ k (wf-end j y)      hd = refl
     main ρ k (wf-op x wx)      hd =
       trans (fold-op₂ ρ f₁ x hd)
-      (trans (cong αD (all-cong WF
+      (trans (cong αD (fmap-cong-child
                         (λ a → fold ρ algE (a >>= f₁) hd)
                         (λ a → fold ρ algE (a >>= f₂) hd)
-                        x wx
-                        (λ a wa → main ρ k wa hd)))
+                        x
+                        (λ i → main ρ k (wx i) hd)))
              (sym (fold-op₂ ρ f₂ x hd)))
       where
         f₁ : Lift (suc zero) X → Free ExcSig Y
