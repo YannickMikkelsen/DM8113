@@ -4,6 +4,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; tran
 open import Data.Product using (_×_; _,_; Σ)
 open import Data.Unit   using (⊤)
 open import Level using (suc; zero; Lift; lift; lower)
+open import Data.Bool using (Bool; true; false)
 
 open import Unparameterized.Core.Free
 open import Unparameterized.Core.Lawful
@@ -99,75 +100,42 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     catch-distr-ok : respects {C = C} algE catch-distr
     catch-distr-ok ρ (p , h , k , f) = refl
 
-    data NoPure {R : Set₁} : Free ExcSig R → Set₁ where
-      np-throw : NoPure (op (i₁ throw))
-      np-end   : ∀ {W} (j : J W) (y : W) → NoPure (op (i₁ (end j y)))
-      np-op    : (x : Σ (Free ExcSig R)) → (∀ i → NoPure (child x i)) → NoPure (op (i₂ x))      
-      np-catch : ∀ {W} (p : J W → Free ExcSig R) (h : Free ExcSig R) (k : W → Free ExcSig R)
-               → (∀ j → NoPure (p j)) → NoPure h → (∀ a → NoPure (k a))
-               → NoPure (op (i₁ (catch p h k)))
+    data WF {R : Set₁} : Bool → Free ExcSig R → Set₁ where
+      wf-pure  : ∀ y → WF true (pure y)
+      wf-throw : ∀ {b} → WF b (op (i₁ throw))
+      wf-end   : ∀ {b W} (j : J W) (y : W) → WF b (op (i₁ (end j y)))
+      wf-op    : ∀ {b} (x : Σ (Free ExcSig R))
+               → (∀ i → WF b (child x i)) → WF b (op (i₂ x))
+      wf-catch : ∀ {b W} (p : J W → Free ExcSig R) (h : Free ExcSig R) (k : W → Free ExcSig R)
+               → (∀ j → WF false (p j)) → WF b h → (∀ a → WF b (k a))
+               → WF b (op (i₁ (catch p h k)))
 
-    data WF {R : Set₁} : Free ExcSig R → Set₁ where
-      wf-pure  : ∀ y → WF (pure y)
-      wf-throw : WF (op (i₁ throw))
-      wf-end   : ∀ {W} (j : J W) (y : W) → WF (op (i₁ (end j y)))
-      wf-op    : (x : Σ (Free ExcSig R)) → (∀ i → WF (child x i)) → WF (op (i₂ x))
-      wf-catch : ∀ {W} (p : J W → Free ExcSig R) (h : Free ExcSig R) (k : W → Free ExcSig R)
-               → (∀ j → NoPure (p j)) → WF h → (∀ a → WF (k a))
-               → WF (op (i₁ (catch p h k)))
-
-    np-bind : ∀ {R Z : Set₁} (g : Z → C) (f₁ f₂ : R → Free ExcSig Z) {q : Free ExcSig R}
-            → NoPure q → fold g algE (q >>= f₁) ≡ fold g algE (q >>= f₂)
-    np-bind g f₁ f₂ np-throw = refl
-    np-bind g f₁ f₂ (np-end j y) = refl
-    np-bind g f₁ f₂ (np-op x nx) =
-      funext (λ hd →
-        trans (fold-op₂ g f₁ x hd)
-        (trans (cong αD (fmap-cong-child
-                          (λ a → fold g algE (a >>= f₁) hd)
-                          (λ a → fold g algE (a >>= f₂) hd)
-                          x
-                          (λ i → cong (λ (F : C) → F hd) (np-bind g f₁ f₂ (nx i)))))
-               (sym (fold-op₂ g f₂ x hd))))
-    np-bind g f₁ f₂ (np-catch b h k nb nh nk) =
-      cong₃ (λ B Hh K → λ hd → B (λ x → K x hd) (Hh hd))
-            (funext (λ j → np-bind g f₁ f₂ (nb j)))
-            (np-bind g f₁ f₂ nh)
-            (funext (λ a → np-bind g f₁ f₂ (nk a)))
-
-    main : ∀ (ρ : Y → C) (k : X → Free ExcSig Y) {p : Free ExcSig (Lift (suc zero) X)} → WF p → ∀ hd
-         → fold ρ algE (p >>= λ { (lift x) → op (i₁ (end (λ a → fold ρ algE (k a) hd) x)) }) hd
-           ≡ fold ρ algE (p >>= λ { (lift x) → k x }) hd
-    main ρ k (wf-pure (lift y)) hd = refl
-    main ρ k wf-throw          hd = refl
-    main ρ k (wf-end j y)      hd = refl
-    main ρ k (wf-op x wx)      hd =
-      trans (fold-op₂ ρ f₁ x hd)
+    wf-bind : ∀ {R Z : Set₁} {b : Bool} (g : Z → C) (f₁ f₂ : R → Free ExcSig Z) {q : Free ExcSig R}
+            → WF b q → ∀ hd
+            → (b ≡ true → ∀ y → fold g algE (f₁ y) hd ≡ fold g algE (f₂ y) hd)
+            → fold g algE (q >>= f₁) hd ≡ fold g algE (q >>= f₂) hd
+    wf-bind g f₁ f₂ (wf-pure y)  hd e = e refl y
+    wf-bind g f₁ f₂ wf-throw     hd e = refl
+    wf-bind g f₁ f₂ (wf-end j y) hd e = refl
+    wf-bind g f₁ f₂ (wf-op x wx) hd e =
+      trans (fold-op₂ g f₁ x hd)
       (trans (cong αD (fmap-cong-child
-                        (λ a → fold ρ algE (a >>= f₁) hd)
-                        (λ a → fold ρ algE (a >>= f₂) hd)
+                        (λ a → fold g algE (a >>= f₁) hd)
+                        (λ a → fold g algE (a >>= f₂) hd)
                         x
-                        (λ i → main ρ k (wx i) hd)))
-             (sym (fold-op₂ ρ f₂ x hd)))
-      where
-        f₁ : Lift (suc zero) X → Free ExcSig Y
-        f₁ (lift x') = op (i₁ (end (λ a → fold ρ algE (k a) hd) x'))
-        f₂ : Lift (suc zero) X → Free ExcSig Y
-        f₂ (lift x') = k x'
-    main ρ k (wf-catch b h' k'' nb wh wk) hd =
+                        (λ i → wf-bind g f₁ f₂ (wx i) hd e)))
+             (sym (fold-op₂ g f₂ x hd)))
+    wf-bind g f₁ f₂ (wf-catch p h k wp wh wk) hd e =
       cong₃ (λ B Jv Hv → B Jv Hv)
-            (funext (λ j → np-bind ρ
-                (λ { (lift x) → op (i₁ (end (λ a → fold ρ algE (k a) hd) x)) })
-                (λ { (lift x) → k x })
-                (nb j)))
-            (funext (λ a → main ρ k (wk a) hd))
-            (main ρ k wh hd)
+            (funext (λ j → funext (λ hd' → wf-bind g f₁ f₂ (wp j) hd' (λ ()))))
+            (funext (λ a → wf-bind g f₁ f₂ (wk a) hd e))
+            (wf-bind g f₁ f₂ wh hd e)
 
     record WFTerm : Set₁ where
       constructor wft
       field
         term : Free ExcSig (Lift (suc zero) X)
-        wf   : WF term
+        wf   : WF true term
 
     -- catch (λ j → p >>= end j) throw k ≡ p >>= k    (p veldannet)
     catch-bind : Equation ExcSig (WFTerm × (X → Free ExcSig Y)) Y
@@ -178,7 +146,10 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
                  ≐ (λ{ (wft p _ , k) → p >>= λ { (lift x) → k x} })
 
     catch-bind-ok : respects {C = C} algE catch-bind
-    catch-bind-ok ρ (wft p wf , k) = funext (λ hd → main ρ k wf hd)
+    catch-bind-ok ρ (wft p wf , k) =
+      funext (λ hd → wf-bind ρ (λ { (lift x) → op (i₁ (end (λ a → fold ρ algE (k a) hd) x)) })
+                               (λ { (lift x) → k x }) wf hd
+                               (λ _ → λ y → refl))
 
   ----------------------------------------------------------------------
   -- Interaktionslove: catch-op, throw-op og end-op for en vilkårlig operation o

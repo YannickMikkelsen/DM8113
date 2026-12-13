@@ -3,6 +3,7 @@ module Parameterized.Combined.ExceptionLaws where
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans; sym)
 open import Data.Product using (_×_; _,_)
 open import Level using (suc; zero; Lift; lift)
+open import Data.Bool using (Bool; true; false)
 
 open import Parameterized.Core.IndexedFree
 open import Parameterized.Core.Lawful
@@ -167,89 +168,51 @@ module ExcLaws {I : Set}
   eq-Catch-Distr-ok : ∀ {i k m j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Distr {i} {k} {m} {j} X W)
   eq-Catch-Distr-ok X W gen ((p , h , k) , kt) = refl
 
-  ----------------------------------------------------------------------
-  -- NoPure / WF. Handleren er (s : I) → …, og alle børn har samme slutindeks j.
 
-  data NoPure {R : Set₁} : ∀ {i j} → Free S R i j → Set₁ where
-    np-throw : ∀ {i j} → NoPure {i = i} {j = j} (op (i₁ throw))
-    np-end   : ∀ {k j} {W : Set} (ℓ : J k W) (y : W)
-             → NoPure {i = k} {j = j} (op (i₁ (end ℓ y)))
-    np-op    : ∀ {i j} (x : Σ (Free S R) i j) → (∀ q → NoPure (child x q)) → NoPure (op (i₂ x))
-    np-catch : ∀ {i j k} {W : Set}
+  data WF {R : Set₁} : Bool → ∀ {i j} → Free S R i j → Set₁ where
+    wf-pure  : ∀ {i} (y : R) → WF true {i = i} {j = i} (pure y)
+    wf-throw : ∀ {b i j} → WF b {i = i} {j = j} (op (i₁ throw))
+    wf-end   : ∀ {b k j} {W : Set} (ℓ : J k W) (y : W)
+             → WF b {i = k} {j = j} (op (i₁ (end ℓ y)))
+    wf-op    : ∀ {b i j} (x : Σ (Free S R) i j)
+             → (∀ q → WF b (child x q)) → WF b (op (i₂ x))
+    wf-catch : ∀ {b i j k} {W : Set}
                  (p : J k W → Free S R i j) (h : (s : I) → Free S R s j)
                  (c : W → Free S R k j)
-             → (∀ ℓ → NoPure (p ℓ)) → (∀ s → NoPure (h s)) → (∀ a → NoPure (c a))
-             → NoPure (op (i₁ (catch p h c)))
+             → (∀ ℓ → WF false (p ℓ)) → (∀ s → WF b (h s)) → (∀ a → WF b (c a))
+             → WF b (op (i₁ (catch p h c)))
 
-  data WF {R : Set₁} : ∀ {i j} → Free S R i j → Set₁ where
-    wf-pure  : ∀ {i} (y : R) → WF {i = i} {j = i} (pure y)
-    wf-throw : ∀ {i j} → WF {i = i} {j = j} (op (i₁ throw))
-    wf-end   : ∀ {k j} {W : Set} (ℓ : J k W) (y : W)
-             → WF {i = k} {j = j} (op (i₁ (end ℓ y)))
-    wf-op    : ∀ {i j} (x : Σ (Free S R) i j) → (∀ q → WF (child x q)) → WF (op (i₂ x))
-    wf-catch : ∀ {i j k} {W : Set}
-                 (p : J k W → Free S R i j) (h : (s : I) → Free S R s j)
-                 (c : W → Free S R k j)
-             → (∀ ℓ → NoPure (p ℓ)) → (∀ s → WF (h s)) → (∀ a → WF (c a))
-             → WF (op (i₁ (catch p h c)))
-
-
-  ----------------------------------------------------------------------
-  -- NoPure-led: fortsættelsen kører aldrig i kroppen
-
-  np-bind : ∀ {B R : Set₁} {i k j : I}
+  wf-bind : ∀ {B R : Set₁} {i k j : I} {b : Bool}
               (gen : B → C j j) (f₁ f₂ : R → Free S B k j)
               {q : Free S R i k}
-          → NoPure q
-          → F gen (q >>=S f₁) ≡ F gen (q >>=S f₂)
-  np-bind gen f₁ f₂ np-throw      = refl
-  np-bind gen f₁ f₂ (np-end ℓ y)  = refl
-  np-bind {R = R} {k = k} {j = j} gen f₁ f₂ (np-op x nx)  =
-    funext (λ hd →
-      trans (fold-op₂ gen f₁ x hd)
-      (trans (cong (αD {j = j}) (fmap-cong-child {X = Free S R} {Y = Dc} {j = k} {j' = j}
-                        (λ {a} t → F gen (t >>=S f₁) hd)
-                        (λ {a} t → F gen (t >>=S f₂) hd)
-                        x
-                        (λ q → cong (λ m → m hd) (np-bind gen f₁ f₂ (nx q)))))
-             (sym (fold-op₂ gen f₂ x hd))))
-  np-bind gen f₁ f₂ (np-catch b h c nb nh nc) =
-    funext (λ hd →
-      cong₃ (λ Bv Hv Kv → Bv (λ x → Kv x hd) (λ s → Hv s hd))
-            (funext (λ ℓ → np-bind gen f₁ f₂ (nb ℓ)))
-            (funext (λ s → np-bind gen f₁ f₂ (nh s)))
-            (funext (λ a → np-bind gen f₁ f₂ (nc a))))
+          → WF b q → ∀ (hd : (s : I) → D s)
+          → (b ≡ true → ∀ y → F gen (f₁ y) hd ≡ F gen (f₂ y) hd)
+          → F gen (q >>=S f₁) hd ≡ F gen (q >>=S f₂) hd
+  wf-bind gen f₁ f₂ (wf-pure y)  hd e = e refl y
+  wf-bind gen f₁ f₂ wf-throw     hd e = refl
+  wf-bind gen f₁ f₂ (wf-end ℓ y) hd e = refl
+  wf-bind {R = R} {k = k} {j = j} gen f₁ f₂ (wf-op x wx) hd e =
+    trans (fold-op₂ gen f₁ x hd)
+    (trans (cong (αD {j = j}) (fmap-cong-child {X = Free S R} {Y = Dc} {j = k} {j' = j}
+                      (λ {a} t → F gen (t >>=S f₁) hd)
+                      (λ {a} t → F gen (t >>=S f₂) hd)
+                      x
+                      (λ q → wf-bind gen f₁ f₂ (wx q) hd e)))
+           (sym (fold-op₂ gen f₂ x hd)))
+  wf-bind gen f₁ f₂ (wf-catch p h c wp wh wc) hd e =
+    cong₃ (λ Bv Jv Hv → Bv Jv Hv)
+          (funext (λ ℓ → funext (λ hd' → wf-bind gen f₁ f₂ (wp ℓ) hd' (λ ()))))
+          (funext (λ a → wf-bind gen f₁ f₂ (wc a) hd e))
+          (funext (λ s → wf-bind gen f₁ f₂ (wh s) hd e))
+
   ----------------------------------------------------------------------
   -- Catch-Bind: catch (λ ℓ → p >>= end ℓ) (λ s → throw) k' ≡ p >>= k'   (p veldannet)
 
- 
   record WFTerm (X : Set) (i k : I) : Set₁ where
     constructor wft
     field
       term : Free S (Lift (suc zero) X) i k
-      wf   : WF term
-
-  main : ∀ {k j} (X : Set) (gen : ⊥₁ → C j j) (kt : Kont X k j)
-           {i : I} {p : Free S (Lift (suc zero) X) i k}
-       → WF p → ∀ (hd : (s : I) → D s)
-       → F gen (p >>=S K1 X (ℓ₀ X gen kt hd)) hd
-       ≡ F gen (p >>=S kT X kt) hd
-  main X gen kt (wf-pure (lift y)) hd = refl
-  main X gen kt wf-throw           hd = refl
-  main X gen kt (wf-end ℓ y)       hd = refl
-  main X gen kt (wf-op x wx)       hd =
-    trans (fold-op₂ gen (K1 X (ℓ₀ X gen kt hd)) x hd)
-    (trans (cong αD (fmap-cong-child
-                      (λ {a} t → F gen (t >>=S K1 X (ℓ₀ X gen kt hd)) hd)
-                      (λ {a} t → F gen (t >>=S kT X kt) hd)
-                      x
-                      (λ q → main X gen kt (wx q) hd)))
-           (sym (fold-op₂ gen (kT X kt) x hd)))
-  main X gen kt (wf-catch b h c nb wh wk) hd =
-    cong₃ (λ Bv Jv Hv → Bv Jv Hv)
-          (funext (λ ℓ → np-bind gen (K1 X (ℓ₀ X gen kt hd)) (kT X kt) (nb ℓ)))
-          (funext (λ a → main X gen kt (wk a) hd))
-          (funext (λ s → main X gen kt (wh s) hd))
+      wf   : WF true term
 
   eq-Catch-Bind : ∀ {i k j} (X : Set) → Equation S (WFTerm X i k × Kont X k j) ⊥₁ i j
   eq-Catch-Bind {k = k} X =
@@ -261,7 +224,9 @@ module ExcLaws {I : Set}
     ≐ (λ { (wft p _ , kt) → p >>=S kT X kt })
 
   eq-Catch-Bind-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Bind {i} {k} {j} X)
-  eq-Catch-Bind-ok X gen (wft p wf , kt) = funext (λ hd → main X gen kt wf hd)
+  eq-Catch-Bind-ok X gen (wft p wf , kt) =
+    funext (λ hd → wf-bind gen (K1 X (ℓ₀ X gen kt hd)) (kT X kt) wf hd
+                     (λ _ → λ { (lift x) → refl }))
 
  
 
