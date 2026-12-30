@@ -340,7 +340,6 @@ module ExcLaws {I : Set}
               (commD : ∀ (u : B₁ → B₂ → D q)
                      → αD (o₁  {Dc} {j} (λ a₁ → αD (o₂  {Dc} {j} (λ a₂ → u a₁ a₂))))
                      ≡ αD (o₂' {Dc} {j} (λ a₂ → αD (o₁' {Dc} {j} (λ a₁ → u a₁ a₂))))) where
-
     module O₁  = Op o₁  n₁
     module O₂  = Op o₂  n₂
     module O₂' = Op o₂' n₂'
