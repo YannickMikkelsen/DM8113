@@ -69,7 +69,6 @@ hexc : ∀ {I} {Σ' : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁
 hexc {Σ' = Σ'} {A = A} m =
   fold {C = H (Abort + Σ') A} genH algH m (λ s → op (i₁ abort))
 
-------------------------------------------------------------------------
 
 module Gen {I : Set}
            (Σ : (I → I → Set₁) → (I → I → Set₁)) ⦃ fΣ : Functor Σ ⦄

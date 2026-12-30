@@ -57,7 +57,7 @@ program1 =
     (op (i₁ (catch {k = Open} {A = ⊤}
        (λ j → op (i₂ (i₂ (fwrite getStatus refl "GoodMorning" (op (i₁ throw))))))
        handler
-       (λ _ → op (i₂ (i₂ (fclose (getStatus) refl closeFile (pure tt₁)))))))
+       (λ _ → op (i₂ (i₂ (fclose getStatus refl closeFile (pure tt₁)))))))
      >>== rest))))
 
 -- end j tt i kroppen
