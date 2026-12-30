@@ -36,7 +36,7 @@ instance
     f (catch p h k) →  catch (λ l → f (p l)) (λ s → f (h s)) (λ x → f (k x))}
 
 
-------------------------------------------------------------------------
+--
 -- Algebra for Exc
 
 -- hop til en fortsættelse, der starter i k, tager en A og slutter i j₀

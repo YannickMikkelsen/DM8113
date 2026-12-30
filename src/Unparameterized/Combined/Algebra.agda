@@ -43,7 +43,7 @@ Continuation = G.C
 algD : Full Continuation → Continuation
 algD = G.algE
 
-----------------------------------------------------------------------
+
 -- Hjælpeoperationer og naturalitet til ligninger og tensor-love
 
 oGet : ∀ {K : Set₁} → (S → K) → StateFileSig K

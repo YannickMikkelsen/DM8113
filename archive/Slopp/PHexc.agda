@@ -10,7 +10,7 @@ postulate
 
 
 
-------------------------------------------------------------------------
+--
 -- Free indekseret monade: Free Σ A i j = beregning fra tilstand i til j
 
 {-# NO_POSITIVITY_CHECK #-}
@@ -43,7 +43,7 @@ fold : ∀ {I} {Σ : (I → I → Set₁) → (I → I → Set₁)} {C : I → I
 fold gen alg (pure x) = gen x
 fold gen alg (op t)   = alg (fmap (fold gen alg) t)
 
-------------------------------------------------------------------------
+--
 -- Signaturer
 
 data _+_ {I : Set} (F G : (I → I → Set₁) → (I → I → Set₁))
@@ -110,7 +110,7 @@ instance
   fExc : ∀ {I} {J : I → Set → Set₁} → Functor (Exc J)
   fExc = record { fmap = fmapExc }
 
-------------------------------------------------------------------------
+--
 -- Algebra for Exc
 
 -- hop til en fortsættelse, der starter i k, tager en A og slutter i j₀
@@ -143,7 +143,7 @@ hexc : ∀ {I} {Σ' : (I → I → Set₁) → (I → I → Set₁)} {A : Set₁
 hexc {Σ' = Σ'} {A = A} m =
   fold {C = H (Abort + Σ') A} genH algH m (λ s → op (i₁ abort))
 
-------------------------------------------------------------------------
+--
 -- Ligninger (Definition 2.1) -- kun med Free, ingen Term
 
 infix 4 _≐_

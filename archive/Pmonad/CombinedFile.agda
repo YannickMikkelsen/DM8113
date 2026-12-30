@@ -168,7 +168,7 @@ module FileAlg (S : Set) (A : Set₁) where
 
 
 
-------------------------------------------------------------------------------
+--------
 
 module FileExample where
   open FileAlg ℕ ⊤₁          -- S = ℕ, A = ⊤₁

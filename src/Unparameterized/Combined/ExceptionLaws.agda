@@ -25,7 +25,7 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
   open Gen Σ L D αD
   open Lawful L
 
-  ----------------------------------------------------------------------
+  
   -- Kerne-ligninger for catch, end og throw
 
   data CVar (X : Set) : Set₁ where
@@ -56,7 +56,7 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
   end-through-ok : ∀ X W → respects {C = C} algE (end-through X W)
   end-through-ok X W ρ t = refl
 
-  ----------------------------------------------------------------------
+  
   -- Hjælpelemmaer
 
   fold-op₂ : ∀ {R Z : Set₁} (g : Z → C) (f : R → Free ExcSig Z) (x : Σ (Free ExcSig R)) (hd : D)
@@ -74,7 +74,7 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
       cong αD (trans (cong (fmap (λ (m : C) → m hd)) (nat (fold g algE) cont))
                      (nat (λ (m : C) → m hd) (λ b → fold g algE (cont b))))
 
-  ----------------------------------------------------------------------
+  
   -- Bind-ligninger: end-bind, throw-bind, catch-distr og catch-bind
 
   module Bind (X : Set) (Y V : Set₁) where
@@ -180,7 +180,7 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     catch-bind-ok : respects {C = C} algE catch-bind
     catch-bind-ok ρ (wft p wf , k) = funext (λ hd → main ρ k wf hd)
 
-  ----------------------------------------------------------------------
+  
   -- Interaktionslove: catch-op, throw-op og end-op for en vilkårlig operation o
 
   module Inter (B : Set)
@@ -230,7 +230,7 @@ module ExcLaws (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄
     end-op-ok : respects {C = C} algE end-op
     end-op-ok ρ (j , x , f) = refl
 
-  ----------------------------------------------------------------------
+  
   -- Tensor: to operationer o₁, o₂ kommuterer, hvis algebraen gør (commD)
 
   module Comm (B₁ B₂ : Set)

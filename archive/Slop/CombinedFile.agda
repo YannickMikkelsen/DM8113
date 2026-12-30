@@ -45,7 +45,7 @@ module FileAlg (S : Set) (A : Set₁) where
   algD : Full C → C
   algD = G.algE
 
-  ----------------------------------------------------------------------
+  
   -- Variabeltyper
 
   data SVar : Set₁ where
@@ -58,7 +58,7 @@ module FileAlg (S : Set) (A : Set₁) where
     kr : String → FV
     kr2 : String → String → FV
 
-  ----------------------------------------------------------------------
+  
   -- State-love
 
   eqGQ : Equation Full ⊤ SVar
@@ -94,7 +94,7 @@ module FileAlg (S : Set) (A : Set₁) where
   eqPP-ok : respects {C = C} algD eqPP
   eqPP-ok ρ (s1 , s2) = refl
 
-  ----------------------------------------------------------------------
+  
   -- Fil-love
 
   -- fopen p ; fclose ≡ pure    (for ALLE stier)
@@ -147,7 +147,7 @@ module FileAlg (S : Set) (A : Set₁) where
   eq-read-read-ok ρ tt = refl
 
 
-  ----------------------------------------------------------------------
+  
   -- Operationsformer (pladsholdere i eq7-9 og tensor-lovene)
 
   oGet : ∀ {K : Set₁} → (S → K) → Sg K
@@ -181,7 +181,7 @@ module FileAlg (S : Set) (A : Set₁) where
   nFclose : G.Natural ⊤ oFclose
   nFclose f c = refl
 
-  ----------------------------------------------------------------------
+  
   -- Exception-lovene eq1-eq9 mod den samlede algebra
 
   module ExcLaws (X : Set) (Y V : Set₁) where
@@ -206,7 +206,7 @@ module FileAlg (S : Set) (A : Set₁) where
     module IFwrite (s : String) = G.Inter ⊤      (oFwrite s)  (nFwrite s)  X Y V
     module IFclose              = G.Inter ⊤      oFclose      nFclose      X Y V
 
-  ----------------------------------------------------------------------
+  
   -- Tensorlove: state-operationer kommuterer med fil-operationer.
   -- Hypotesen commD er refl i alle 8 tilfælde.
 

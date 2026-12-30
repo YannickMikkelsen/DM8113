@@ -10,7 +10,7 @@ postulate
 
 
 
-------------------------------------------------------------------------
+--
 -- Free indekseret monade: Free Σ A i j = beregning fra tilstand i til j
 
 {-# NO_POSITIVITY_CHECK #-}
@@ -43,7 +43,7 @@ fold : ∀ {I} {Σ : (I → I → Set₁) → (I → I → Set₁)} {C : I → I
 fold gen alg (pure x) = gen x
 fold gen alg (op t)   = alg (fmap (fold gen alg) t)
 
-------------------------------------------------------------------------
+--
 -- Signaturer
 
 data _+_ {I : Set} (F G : (I → I → Set₁) → (I → I → Set₁))

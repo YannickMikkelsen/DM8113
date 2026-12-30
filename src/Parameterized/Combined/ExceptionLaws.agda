@@ -22,7 +22,7 @@ module ExcLaws {I : Set}
   open Gen Σ L D αD
   open Lawful L
 
- ----------------------------------------------------------------------
+ 
   -- Kerne-ligninger for catch, end og throw
   -- Catch-End: catch (λ ℓ → end ℓ x) h k' ≡ k' x
 
@@ -60,7 +60,7 @@ module ExcLaws {I : Set}
   eq-End-Through-ok X gen ((ℓ , x) , hd , kt) = refl
 
 
-----------------------------------------------------------------------
+
 -- Hjælpelemmaer
   -- fold gennem en Σ-operation under bind
   fold-op₂ : ∀ {B R : Set₁} {i k j : I}
@@ -110,7 +110,7 @@ module ExcLaws {I : Set}
 
 
 
-----------------------------------------------------------------------
+
   -- Fortsættelser til Catch-Bind
 
   -- kT X kt: fortsættelsen "k'" anvendt på en Lift X
@@ -125,7 +125,7 @@ module ExcLaws {I : Set}
   ℓ₀ : ∀ {k j} (X : Set) → (⊥₁ → C j j) → Kont X k j → ((s : I) → D s) → X → D k
   ℓ₀ X gen kt hd a = F gen (kt a) hd
 
-----------------------------------------------------------------------
+
   -- Bind-lovene. p, h, k er Free-programmer i Γ; fortsættelsen er kt i Γ.
 
   -- End-Bind: end ℓ x >>= f ≡ end ℓ x
@@ -167,7 +167,7 @@ module ExcLaws {I : Set}
   eq-Catch-Distr-ok : ∀ {i k m j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Distr {i} {k} {m} {j} X W)
   eq-Catch-Distr-ok X W gen ((p , h , k) , kt) = refl
 
-  ----------------------------------------------------------------------
+  
   -- NoPure / WF. Handleren er (s : I) → …, og alle børn har samme slutindeks j.
 
   data NoPure {R : Set₁} : ∀ {i j} → Free S R i j → Set₁ where
@@ -194,7 +194,7 @@ module ExcLaws {I : Set}
              → WF (op (i₁ (catch p h c)))
 
 
-  ----------------------------------------------------------------------
+  
   -- NoPure-led: fortsættelsen kører aldrig i kroppen
 
   np-bind : ∀ {B R : Set₁} {i k j : I}
@@ -219,7 +219,7 @@ module ExcLaws {I : Set}
             (funext (λ ℓ → np-bind gen f₁ f₂ (nb ℓ)))
             (funext (λ s → np-bind gen f₁ f₂ (nh s)))
             (funext (λ a → np-bind gen f₁ f₂ (nc a))))
-  ----------------------------------------------------------------------
+  
   -- Catch-Bind: catch (λ ℓ → p >>= end ℓ) (λ s → throw) k' ≡ p >>= k'   (p veldannet)
 
  
@@ -265,7 +265,7 @@ module ExcLaws {I : Set}
 
  
 
-  ----------------------------------------------------------------------
+  
   -- Interaktionslove: catch-op, throw-op og end-op for en vilkårlig operation o
   module Inter (B : Set) (i n m j : I)
                (o : OpT B i n)

@@ -31,7 +31,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ (L : Lawful Σ)
   algE (i₁ (catch p h k)) = λ hd → p (λ x → k x hd) (h hd)
   algE (i₂ x)             = λ hd → αD (fmap (λ m → m hd) x)
 
-  ----------------------------------------------------------------------
+  
   -- eq1, eq2 (uændret)
 
   data CVar (X : Set) : Set₁ where
@@ -60,7 +60,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ (L : Lawful Σ)
   eq-end-through-ok X W ρ t = refl
 
 
-  ----------------------------------------------------------------------
+  
   -- Hjælpelemmaer
 
   -- fold gennem en Σ-operation (erstatter den gamle definitionelle udfoldning)
@@ -85,7 +85,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ (L : Lawful Σ)
       cong αD (trans (cong (fmap (λ (m : C) → m hd)) (nat (fold g algE) c))
                      (nat (λ (m : C) → m hd) (λ b → fold g algE (c b))))
 
-  ----------------------------------------------------------------------
+  
   -- eq3 - eq6  (bind)
 
   module Bind (X : Set) (Y V : Set₁) where
@@ -197,7 +197,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ (L : Lawful Σ)
     eq3-ok : respects {C = C} algE eq3
     eq3-ok ρ (wft p wf , k) = funext (λ hd → main ρ k wf hd)
 
-  ----------------------------------------------------------------------
+  
   -- eq7 - eq9: catch kan skubbes ind under en VILKÅRLIG operation o
 
   module Inter (B : Set) (o : ∀ {K : Set₁} → (B → K) → Σ K) (nat : Natural B o)
@@ -244,7 +244,7 @@ module Gen (Σ : Set₁ → Set₁) ⦃ fΣ : Functor Σ ⦄ (L : Lawful Σ)
     eq9-ok : respects {C = C} algE eq9
     eq9-ok ρ (j , x , f) = refl
 
-  ----------------------------------------------------------------------
+  
   -- Tensor: to operationer o₁, o₂ kommuterer, hvis algebraen gør (commD)
 
   module Comm (B₁ B₂ : Set)

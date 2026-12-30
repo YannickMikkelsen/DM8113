@@ -8,7 +8,7 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Pmonad.Hexc
 open Functor ⦃...⦄
 
-------------------------------------------------------------------------
+--
 -- 1. State-signaturen i samme stil som Opr
 
 data StP (S : Set) : Set where
@@ -19,7 +19,7 @@ ArSt : ∀ {S} → StP S → Set
 ArSt {S} getP     = S      -- get giver en S videre
 ArSt     (putP _) = ⊤      -- put giver ingenting videre
 
-------------------------------------------------------------------------
+--
 -- 2. State-lovene og state-algebraen
 
 module StateLaws (S : Set) where
@@ -89,7 +89,7 @@ module StateLaws (S : Set) where
   eqPP-ok : ∀ {Σ R} ⦃ _ : Functor Σ ⦄ → respects {C = St Σ R} algSt (eqPP {Σ})
   eqPP-ok ρ (s1 , s2) = refl
 
-------------------------------------------------------------------------
+--
 -- 3. Interaktion Exc ↔ State: eq7/eq8 er allerede generelle i p
 
 module Interaction (S : Set) (A : Set₁) (X : Set) (Y V : Set₁) where
@@ -101,7 +101,7 @@ module Interaction (S : Set) (A : Set₁) (X : Set) (Y V : Set₁) where
   eq7-put = λ (s : S) → E.Inter.eq7-ok (putP s) X Y V
   eq8-put = λ (s : S) → E.Inter.eq8-ok (putP s) X Y V
 
-------------------------------------------------------------------------
+--
 -- 4. Tests: Exc + State med hexc' og hst
 
 module Test where

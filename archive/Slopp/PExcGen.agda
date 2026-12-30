@@ -143,7 +143,7 @@ module Gen {I : Set}
   Kont : Set → I → I → Set₁
   Kont X m j = X → Free S ⊥₁ m j
 
-  ----------------------------------------------------------------------
+  
   -- Catch-End: catch (λ ℓ → end ℓ x) h k' ≡ k' x
 
   eq-Catch-End : ∀ {i j} (X : Set) → Equation S (X × Hd j × Kont X i j) ⊥₁ i j
@@ -155,7 +155,7 @@ module Gen {I : Set}
   eq-Catch-End-ok : ∀ {i j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-End {i} {j} X)
   eq-Catch-End-ok X gen (x , hd , kt) = refl
 
-  ----------------------------------------------------------------------
+  
   -- Catch-Throw: catch (λ _ → throw) h k' ≡ h
 
   eq-Catch-Throw : ∀ {i k j} (X : Set) → Equation S (Hd j × Kont X k j) ⊥₁ i j
@@ -166,7 +166,7 @@ module Gen {I : Set}
   eq-Catch-Throw-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Throw {i} {k} {j} X)
   eq-Catch-Throw-ok X gen (hd , kt) = refl
 
-  ----------------------------------------------------------------------
+  
   -- End-Through: catch (λ _ → end ℓ x) h k' ≡ end ℓ x
 
   Γ₃ : Set → I → Set₁
@@ -181,9 +181,9 @@ module Gen {I : Set}
   eq-end-through-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq-end-through {i} {k} {j} X)
   eq-end-through-ok X gen ((ℓ , x) , hd , kt) = refl
 
-  ----------------------------------------------------------------------
+  
 
-  ----------------------------------------------------------------------
+  
   -- NoPure / WF. Handleren er (s : I) → …, og alle børn har samme slutindeks j.
 
   {-# NO_POSITIVITY_CHECK #-}
@@ -210,7 +210,7 @@ module Gen {I : Set}
                  (c : W → Free S R k j)
              → (∀ ℓ → NoPure (p ℓ)) → (∀ s → WF (h s)) → (∀ a → WF (c a))
              → WF (op (i₁ (catch p h c)))
-  ----------------------------------------------------------------------
+  
   -- Fortsættelser til Catch-Bind
 
   -- kT X kt: fortsættelsen "k'" anvendt på en Lift X
@@ -225,7 +225,7 @@ module Gen {I : Set}
   ℓ₀ : ∀ {k j} (X : Set) → (⊥₁ → C j j) → Kont X k j → ((s : I) → D s) → X → D k
   ℓ₀ X gen kt hd a = F gen (kt a) hd
 
-  ----------------------------------------------------------------------
+  
   -- fold gennem en Σ-operation under bind
 
   fold-op₂ : ∀ {B R : Set₁} {i k j : I}
@@ -243,7 +243,7 @@ module Gen {I : Set}
                    (λ {a} t → F gen t hd)
                    (λ {a} m → m >>=S f) x))
 
-  ----------------------------------------------------------------------
+  
   -- NoPure-led: fortsættelsen kører aldrig i kroppen
 
   {-# TERMINATING #-}
@@ -270,7 +270,7 @@ module Gen {I : Set}
             (funext (λ ℓ → np-bind gen f₁ f₂ (nb ℓ)))
             (funext (λ s → np-bind gen f₁ f₂ (nh s)))
             (funext (λ a → np-bind gen f₁ f₂ (nc a))))
-  ----------------------------------------------------------------------
+  
   -- Catch-Bind: catch (λ ℓ → p >>= end ℓ) (λ s → throw) k' ≡ p >>= k'   (p veldannet)
 
  
@@ -315,7 +315,7 @@ module Gen {I : Set}
   eq3-ok : ∀ {i k j} X → respects {Σ = S} {C = C} {j = j} algE (eq3 {i} {k} {j} X)
   eq3-ok X gen (wft p wf , kt) = funext (λ hd → main X gen kt wf hd)
 
-  ----------------------------------------------------------------------
+  
   -- Bind-lovene. p, h, k er Free-programmer i Γ; fortsættelsen er kt i Γ.
 
   -- End-Bind: end ℓ x >>= f ≡ end ℓ x
@@ -356,7 +356,7 @@ module Gen {I : Set}
 
   eq-Catch-Distr-ok : ∀ {i k m j} X W → respects {Σ = S} {C = C} {j = j} algE (eq-Catch-Distr {i} {k} {m} {j} X W)
   eq-Catch-Distr-ok X W gen ((p , h , k) , kt) = refl
-  ----------------------------------------------------------------------
+  
   -- Operationer og naturlighed med vilkårligt start- og slutindeks
 
   OpT : Set → I → I → Set₂
@@ -443,7 +443,7 @@ module Gen {I : Set}
     eq-End-Op-ok : ∀ W → respects {Σ = S} {C = C} {j = j} algE (eq-End-Op W)
     eq-End-Op-ok W gen ((ℓ , x) , ff) = refl
 
-  ----------------------------------------------------------------------
+  
   -- Comm: to operationer, der kommuterer
   --   o₁ (λ a₁ → o₂ (λ a₂ → k a₁ a₂)) ≡ o₂' (λ a₂ → o₁' (λ a₁ → k a₁ a₂))
   -- i₀ --o₁--> p₁ --o₂--> q   og   i₀ --o₂'--> p₂ --o₁'--> q

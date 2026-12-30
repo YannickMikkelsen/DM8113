@@ -27,7 +27,7 @@ instance
     f (end j x)     → end j x
     f (catch b h k) → catch (λ j → f (b j)) (f h) (λ x → f (k x)) }
 
-------------------------------------------------------------------------
+--
 -- Algebra for Exc
 
 
@@ -50,7 +50,7 @@ algH (i₂ x)           = λ hd → op (fmap (λ m → m hd) x)
 
 hexc' : ∀ {Σ A} ⦃ _ : Functor Σ ⦄ → Free (Exc (JΣ Σ A) + Σ) A → Free Σ (Maybe A)
 hexc' m = fold genH algH m (pure nothing)
-------------------------------------------------------------------------
+--
 
 
 -- Gen er nu parametriseret over en vilkårlig funktor Σ

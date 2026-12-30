@@ -129,7 +129,7 @@ module Combined (S : Set) (P : Set) (Ar : P → Set) (A : Set₁) where
     eqPP-ok : respects {C = C} algC eqPP
     eqPP-ok ρ (s1 , s2) = refl
 
-------------------------------------------------------------------------
+--
 -- Eksempelprogrammer: state = ℕ, "tredje effekt" = Fire (P = ⊤, Ar = λ _ → ⊤), A = ⊤₁
 
 module Test where

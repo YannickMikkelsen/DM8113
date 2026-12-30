@@ -18,7 +18,7 @@ module CombinedTheory (I : Set) (A : Set₁) where
   -- Exc-teorien fra Gen, instantieret med Sg og D, αD
   module E = ExcTheory Sg ⦃ fSg ⦄ lawfulSg D αD
  
-  ----------------------------------------------------------------------
+  
   -- State-teorien
  
   record SCtx : Set₁ where
@@ -51,7 +51,7 @@ module CombinedTheory (I : Set) (A : Set₁) where
   stateModel _ (ax-set-set c i s₁ s₂ coh)   = SL.eqSetSet-ok c i s₁ s₂ coh
   stateModel _ (ax-look-set c i j coh)      = SL.eqLookSet-ok c i j coh
  
-  ----------------------------------------------------------------------
+  
   -- Fil-teorien
  
   data FileAx : ∀ {i j : I} {Γ Q : Set₁} → Equation Full Γ Q i j → Set₁ where
@@ -81,7 +81,7 @@ module CombinedTheory (I : Set) (A : Set₁) where
   fileModel _ (ax-read-write i g p)        = FileLaws.eqReadWrite-ok i g p
   fileModel _ (ax-read-read i g p)         = FileLaws.eqReadRead-ok i g p
  
-  ----------------------------------------------------------------------
+  
   -- Kommutationslove mellem state- og fil-operationer.
   -- Det er IKKE en teori i sig selv: det er de love, som tensor-produktet
   -- StateAx ⊗ FileAx tilføjer (hver state-operation kommuterer med hver fil-operation).
@@ -135,7 +135,7 @@ module CombinedTheory (I : Set) (A : Set₁) where
   commSFModel _ (ax-put-fwrite c i v p t) = TL.eqPutFwrite-ok c i v p t
   commSFModel _ (ax-put-fclose c i v p)   = TL.eqPutFclose-ok c i v p
  
-  ----------------------------------------------------------------------
+  
   -- Tensor af state og fil: StateAx ⊗ FileAx (med kommutationslovene CommSF)
  
   StateFile : Theory Full
@@ -144,7 +144,7 @@ module CombinedTheory (I : Set) (A : Set₁) where
   stateFileModel : Models {Σ = Full} ⦃ fFull ⦄ StateFile {C = C}  algD
   stateFileModel = ⊗-model ⦃ fFull ⦄ StateAx FileAx CommSF stateModel fileModel commSFModel
  
-  ----------------------------------------------------------------------
+  
   -- Den kombinerede teori: Exc lagt ovenpå tensor-produktet af state og fil
  
   CombAx : Theory Full

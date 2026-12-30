@@ -50,7 +50,7 @@ module FileAlg (S : Set) (A : Set₁) where
   algD : Full C → C
   algD = G.algE
 
-  ----------------------------------------------------------------------
+  
   -- Variabeltyper
 
   data SVar : Set₁ where
@@ -63,7 +63,7 @@ module FileAlg (S : Set) (A : Set₁) where
     kr : String → FV
     kr2 : String → String → FV
 
-  ----------------------------------------------------------------------
+  
   -- State-love
 
   eqGQ : Equation Full ⊤ SVar
@@ -99,7 +99,7 @@ module FileAlg (S : Set) (A : Set₁) where
   eqPP-ok : respects {C = C} algD eqPP
   eqPP-ok ρ (s1 , s2) = refl
 
-  ----------------------------------------------------------------------
+  
   -- Fil-love
 
   -- fopen p ; fclose ≡ pure    (for ALLE stier)
@@ -152,7 +152,7 @@ module FileAlg (S : Set) (A : Set₁) where
   eq-read-read-ok ρ tt = refl
 
 
-  ----------------------------------------------------------------------
+  
   -- Operationsformer (pladsholdere i eq7-9 og tensor-lovene)
 
   oGet : ∀ {K : Set₁} → (S → K) → Sg K
@@ -216,7 +216,7 @@ module FileAlg (S : Set) (A : Set₁) where
   fileModel _ ax-read-write  = λ ρ t → eq-read-write-ok ρ (lower t)
   fileModel _ ax-read-read   = λ ρ t → eq-read-read-ok ρ (lower t)
 
-  ----------------------------------------------------------------------
+  
   -- Exception-lovene eq1-eq9 mod den samlede algebra
 
   module ExcLaws (X : Set) (Y V : Set₁) where
@@ -241,7 +241,7 @@ module FileAlg (S : Set) (A : Set₁) where
     module IFwrite (s : String) = G.Inter ⊤      (oFwrite s)  (nFwrite s)  X Y V
     module IFclose              = G.Inter ⊤      oFclose      nFclose      X Y V
 
-  ----------------------------------------------------------------------
+  
   -- Tensorlove: state-operationer kommuterer med fil-operationer.
   -- Hypotesen commD er refl i alle 8 tilfælde.
 
@@ -257,7 +257,7 @@ module FileAlg (S : Set) (A : Set₁) where
     module PutFclose (s : S)              = G.Comm ⊤ ⊤ (oPut s) (nPut s) oFclose      nFclose     (λ u → refl)
 
 
-  ----------------------------------------------------------------------
+  
   -- Exc-teorien (love fra Gen). Γ : Set løftes med liftΓ.
 
   data ExcAx : Theory Full where
@@ -316,7 +316,7 @@ module FileAlg (S : Set) (A : Set₁) where
   excModel _ (ax-throw-fclose X Y V)  = ExcLaws.IFclose.eq8-ok X Y V
   excModel _ (ax-end-fclose X Y V)    = ExcLaws.IFclose.eq9-ok X Y V
 
-  ----------------------------------------------------------------------
+  
   -- Kommutationslove (tensorens ekstra love)
 
   data CommSF : Theory Full where
@@ -339,7 +339,7 @@ module FileAlg (S : Set) (A : Set₁) where
   commSFModel _ (ax-put-fwrite s u) = λ ρ t → TensorLaws.PutFwrite.eqComm-ok s u ρ (lower t)
   commSFModel _ (ax-put-fclose s)   = λ ρ t → TensorLaws.PutFclose.eqComm-ok s ρ (lower t)
 
-  ----------------------------------------------------------------------
+  
   -- Tensor og kombineret teori
 
   StateFile : Theory Full

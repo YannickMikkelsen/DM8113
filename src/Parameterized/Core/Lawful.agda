@@ -17,10 +17,8 @@ record Lawful {I : Set} (Σ : (I → I → Set₁) → (I → I → Set₁))
     Pos     : ∀ {X : I → I → Set₁} {i j} → Σ X i j → Set₁
     ix      : ∀ {X : I → I → Set₁} {i j} (x : Σ X i j) → Pos x → I
     child   : ∀ {X : I → I → Set₁} {i j} (x : Σ X i j) (p : Pos x) → X (ix x p) j
-
     fmap-id : ∀ {X : I → I → Set₁} {i j} (x : Σ X i j)
             → fmap {X = X} {Y = X} {j = j} {j' = j} (λ v → v) x ≡ x
-
     fmap-∘  : ∀ {X Y Z : I → I → Set₁} {j j' j''}
               (g : ∀ {i} → Y i j' → Z i j'')
               (f : ∀ {i} → X i j → Y i j')
@@ -28,7 +26,6 @@ record Lawful {I : Set} (Σ : (I → I → Set₁) → (I → I → Set₁))
             → fmap {X = Y} {Y = Z} {j = j'} {j' = j''} g
                 (fmap {X = X} {Y = Y} {j = j} {j' = j'} f x)
               ≡ fmap {X = X} {Y = Z} {j = j} {j' = j''} (λ {a} v → g (f v)) x
-
     fmap-cong-child : ∀ {X Y : I → I → Set₁} {j j'}
               (h₁ h₂ : ∀ {i} → X i j → Y i j')
               {i} (x : Σ X i j)

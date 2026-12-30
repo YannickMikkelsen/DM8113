@@ -33,7 +33,7 @@ instance
   fState : ∀ {I} → Functor (StateOp {I})
   fState = record { fmap = fmapSt }
 
-------------------------------------------------------------------------
+--
 -- Lawful (til Gen)
 
 PosSt : ∀ {I} {X : I → I → Set₁} {i j} → StateOp X i j → Set₁

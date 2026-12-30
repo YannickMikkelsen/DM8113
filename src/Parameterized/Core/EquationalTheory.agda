@@ -37,6 +37,6 @@ module EquivalentComputations
     ~eq    : ∀ {Γ B : Set₁} {i j} {e : Equation Σ Γ B i j}
           → T e → (g : Γ) → lhs e g ~ rhs e g
 
-------------------------------------------------------------------------
+--
 
 

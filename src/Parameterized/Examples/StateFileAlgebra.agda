@@ -73,7 +73,7 @@ module FileAlg (I : Set) (A : Set₁) where
   Fd : ∀ {B : Set₁} {j : I} → (B → C j j) → ∀ {i} → Free Full B i j → C i j
   Fd {j = j} gen p = fold {Σ = Full} {C = C} ⦃ fFull ⦄ {j = j} gen algD p
 
-  ----------------------------------------------------------------------
+  
   -- "Variablerne" fra de gamle ligninger er nu programmer i miljøet Γ.
   -- Generatortypen er ⊥₁ (fra Slopp.PExcGen), så alle sider er rene Free-termer.
   --
@@ -90,7 +90,7 @@ module FileAlg (I : Set) (A : Set₁) where
   -- Kv : Set → Set₁
   -- Kv X = X → Tm
 
-  ----------------------------------------------------------------------
+  
   -- State-love. Generatorform: pure-blade, Γ = ⊤₁, parametre som argumenter.
 
   module StateLaws {a : Set} (proj : ProjL I a) (inj : InjL I a I) where
@@ -152,7 +152,7 @@ module FileAlg (I : Set) (A : Set₁) where
       ≐ (λ _ → subst (Free Full SV i) (sym coh)
                  (op (i₂ (i₁ (put inj s₂ (pure tv))))))
 
-    ----------------------------------------------------------------------
+    
     -- Typer på beviserne. Side conditions tages for alle køretidstilstande st,
     -- fordi D bruger I som tilstand.
 
@@ -199,7 +199,7 @@ module FileAlg (I : Set) (A : Set₁) where
         → respects {Σ = Full} {C = C} ⦃ fFull ⦄ algD (eqPutPut i s₁ s₂ coh)
     eqPutPut-ok i s₁ s₂ coh gen _ with inj (inj i s₁) s₂ | coh
     ... | .(inj i s₂) | refl = refl
-  ----------------------------------------------------------------------
+  
   -- Fil-love. Operationerne ligger i i₂ (i₂ ...) af Full.
   -- Premisserne p : getOC i ≡ Open osv. tages som argumenter til ligningen,
   -- fordi de indgår i typen af fread/fwrite/fopen/fclose.
@@ -277,7 +277,7 @@ module FileAlg (I : Set) (A : Set₁) where
                  op (i₂ (i₂ (fread getOC p (λ s' → pure (kr2 s s'))))))))))
       ≐ (λ _ → op (i₂ (i₂ (fread getOC p (λ s → pure (kr2 s s))))))
 
-    ----------------------------------------------------------------------
+    
     -- Typer på beviserne
 
     eqOpenClose-ok : ∀ i getOCₒ getOC꜀ pₒ injₒ p꜀ inj꜀ f
@@ -322,7 +322,7 @@ module FileAlg (I : Set) (A : Set₁) where
       kr : String → TV
       ku : TV
 
-    ----------------------------------------------------------------------
+    
     
 
     -- Get-Fopen
@@ -360,7 +360,7 @@ module FileAlg (I : Set) (A : Set₁) where
                  (op (i₂ (i₁ (get proj (λ s → pure (ka s))))))))))
 
 
-    ----------------------------------------------------------------------
+    
    
 
     -- Put-Fopen
@@ -404,7 +404,7 @@ module FileAlg (I : Set) (A : Set₁) where
       ≐ (λ _ → subst (Free Full TV i) (sym (InjInjComm.inj-comm ic′ i SClosed v))
                  (op (i₂ (i₂ (fclose getOC p injc
                    (op (i₂ (i₁ (put inj v (pure ku))))))))))
-    ----------------------------------------------------------------------
+    
     -- Typer på beviserne
 
     eqGetFopen-ok : ∀ i p f

@@ -9,7 +9,7 @@ open import Relation.Binary.PropositionalEquality
 open import Pmonad.Hexc
   using (Opr; opr; Free; pure; op; Equation; _≐_; respects; fold; funext)
 
-------------------------------------------------------------------------
+--
 -- 1. Signatur
 --
 -- Ingen pointers. Programmer er ren syntaks i `Free`, så dårlige
@@ -31,7 +31,7 @@ ArFile fcloseOp     = ⊤
 ΣFile : Set₁ → Set₁
 ΣFile = Opr FileOp ArFile
 
-------------------------------------------------------------------------
+--
 -- 2. Smart constructors
 
 fopen : ∀ {A : Set₁} → String → (⊤ → Free ΣFile A) → Free ΣFile A
@@ -46,7 +46,7 @@ fwrite s k = op (opr (fwriteOp s) k)
 fclose : ∀ {A : Set₁} → (⊤ → Free ΣFile A) → Free ΣFile A
 fclose k = op (opr fcloseOp k)
 
-------------------------------------------------------------------------
+--
 -- 3. Semantik
 --
 -- Som State.agda: tilstanden er kun filens indhold. Der holdes INGEN
@@ -68,7 +68,7 @@ algFile (opr fcloseOp     k) m = k tt m
 run : ∀ {V : Set₁} → Free ΣFile V → HFile V
 run = fold genFile algFile
 
-------------------------------------------------------------------------
+--
 -- 4. Love
 --
 -- Alle lovene gælder fra enhver starttilstand og er rigtige ligninger,

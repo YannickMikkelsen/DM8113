@@ -44,7 +44,7 @@ module EquivalentComputations
     ~eq    : ∀ {Γ B : Set₁} {i j} {e : Equation Σ Γ B i j}
           → T e → (g : Γ) → lhs e g ~ rhs e g
 
-------------------------------------------------------------------------
+--
 
 
 _∪_ : ∀ {I : Set} {Σ : (I → I → Set₁) → (I → I → Set₁)}
@@ -68,7 +68,7 @@ T₁ ⊗⟨ Comm ⟩ T₂ = (T₁ ∪ T₂) ∪ Comm
         → Models (T₁ ⊗⟨ Comm ⟩ T₂) alg
 ⊗-model T₁ T₂ Comm m₁ m₂ mc =
   ∪-model (T₁ ∪ T₂) Comm (∪-model T₁ T₂ m₁ m₂) mc
-------------------------------------------------------------------------
+--
 -- Teorien for Exc: lovene fra Gen (de ubetingede)
 
 module ExcTheory {I : Set}
