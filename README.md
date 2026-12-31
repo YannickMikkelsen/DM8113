@@ -7,8 +7,8 @@ This project was created and tested with the **Agda 2.8.0** and the Agda Standar
 
 ## How to build
 
-Load the file 'SafeFileHandling.agda' from either the Parameterized or Unparameterized folder, in your preferred editor and press C-c C-l.
+Load the file 'Examples/SafeFileHandling.agda' from the Parameterized and Unparameterized folder, in your preferred editor and press C-c C-l.
 
 ## Details
 
-    The file should type-check without errors.
+The file should type-check without errors.
